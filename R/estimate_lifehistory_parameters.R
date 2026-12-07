@@ -18,6 +18,21 @@ library(metR)
 
 source("R/functions/lifehistory_estimation_functions.R")
 
+# Seed for R's random number generator. JAGS's RNGs are separate from R's, so
+# the fitting functions draw a seed for each JAGS chain from R's RNG (see
+# make_jags_inits()). Setting the seed here makes the whole refit reproducible.
+seed <- 2026
+set.seed(seed)
+
+# Where to save the fitted (dehydrated) functions. Other scripts load the saved
+# fits from "data/life_history_params/dehydrated". Refits go to a separate
+# folder, so they can be checked against the saved fits with
+# R/check_lifehistory_refit.R before replacing them. To overwrite the saved
+# fits, swap the two lines below.
+storage_path <- "output/life_history_params/dehydrated_refit"
+# storage_path <- "data/life_history_params/dehydrated"
+dir.create(storage_path, recursive = TRUE, showWarnings = FALSE)
+
 # Note: I had to get jags running on my M2 mac, so I did the following before
 # loading rjags:
 # Install jags at terminal with: `brew install jags`
@@ -41,12 +56,18 @@ data_villena <- load_villena_data()
 
 # MDR: mosquito development rate (time to move through aquatic stages from egg
 # to adult) as a function of temperature
-mdr_temp_As <- fit_mdr_temp(data_villena, species = "An. stephensi")
-mdr_temp_Ag <- fit_mdr_temp(data_villena, species = "An. gambiae")
+# The MCMC samples from these JAGS fits are saved next to the fitted functions,
+# for the convergence checks in R/check_lifehistory_refit.R
+mdr_temp_As <- fit_mdr_temp(data_villena, species = "An. stephensi",
+                            mcmc_samples_file = file.path(storage_path, "mcmc_samples_mdr_temp_As.RDS"))
+mdr_temp_Ag <- fit_mdr_temp(data_villena, species = "An. gambiae",
+                            mcmc_samples_file = file.path(storage_path, "mcmc_samples_mdr_temp_Ag.RDS"))
 
 # EFD: eggs per female per day as a function of temperature
-efd_temp_As <- fit_efd_temp(data_villena, species = "An. stephensi")
-efd_temp_Ag <- fit_efd_temp(data_villena, species = "An. gambiae")
+efd_temp_As <- fit_efd_temp(data_villena, species = "An. stephensi",
+                            mcmc_samples_file = file.path(storage_path, "mcmc_samples_efd_temp_As.RDS"))
+efd_temp_Ag <- fit_efd_temp(data_villena, species = "An. gambiae",
+                            mcmc_samples_file = file.path(storage_path, "mcmc_samples_efd_temp_Ag.RDS"))
 
 # DAS: daily probability of survival in the aquatic stages (eggs, larvae, pupae)
 das_temp_As <- fit_das_temp(data_villena,
@@ -64,7 +85,7 @@ pea_temp_Ag <- make_pea_temp(das_temp_Ag, mdr_temp_Ag)
 # plot fitted curves and data
 curves <- expand_grid(
   temperature = seq(0, 60, by = 1),
-  trait_name = c("MDR", "PEA", "EFD", ),
+  trait_name = c("MDR", "PEA", "EFD"),
   species = c("An. stephensi", "An. gambiae")
 ) %>%
   mutate(
@@ -488,6 +509,8 @@ mgcv::gam.check(adult_mortality_model)
 
 # use randomised quantile residuals to check model fit
 
+# DHARMa needs the mgcViz package installed (not loaded) to simulate from this
+# negative binomial GAM; without it, simulateResiduals() fails
 library(DHARMa)
 sims <- simulateResiduals(adult_mortality_model)
 testOutliers(sims, type = "bootstrap")
@@ -799,7 +822,7 @@ ggsave("figures/lifehistory_adult_survival.png",
 # dehydrate_lifehistory_function() being updated to match the function being
 # dehydrated. So tread very carefully, and hopefully find a better solution.
 
-storage_path <- "data/life_history_params/dehydrated"
+# storage_path is set at the top of this script
 
 # MDR, EFD, DAS, PEA ~ temp
 dehydrate_lifehistory_function(mdr_temp_As, file.path(storage_path, "mdr_temp_As.RDS"))

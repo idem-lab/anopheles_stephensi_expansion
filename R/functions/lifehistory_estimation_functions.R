@@ -202,6 +202,21 @@ tau ~ dgamma(0.0001, 0.0001)
 
 }"
 
+# make a list of initial values with one element per MCMC chain, each with its
+# own JAGS random number generator and seed. JAGS's RNGs are separate from R's,
+# so set.seed() alone does not make a JAGS run reproducible. Drawing the JAGS
+# seeds from R's RNG means a single set.seed() call before fitting makes the
+# whole fit reproducible.
+make_jags_inits <- function(inits, n_chains) {
+  seeds <- sample.int(.Machine$integer.max, n_chains)
+  lapply(seeds,
+         function(seed) {
+           c(inits,
+             list(.RNG.name = "base::Mersenne-Twister",
+                  .RNG.seed = seed))
+         })
+}
+
 define_jags_model <- function(data,
                               model_text,
                               mcmc_params,
@@ -281,7 +296,10 @@ fit_mdr_temp <- function(data,
                            n_samps = 20000,
                            n_burn = 10000
                          ),
-                         plot_fit = TRUE
+                         plot_fit = TRUE,
+                         # optional file to save the MCMC samples to, e.g. for
+                         # convergence checks
+                         mcmc_samples_file = NULL
 ) {
   species <- match.arg(species)
   
@@ -295,10 +313,13 @@ fit_mdr_temp <- function(data,
   model <- define_jags_model(data_sub,
                              jags_briere.bug,
                              mcmc_params,
-                             inits = list(
-                               Tm = 31,
-                               T0 = 5,
-                               c = 0.00007
+                             inits = make_jags_inits(
+                               list(
+                                 Tm = 31,
+                                 T0 = 5,
+                                 c = 0.00007
+                               ),
+                               n_chains = mcmc_params$n_chains
                              ))
   
   update(model, mcmc_params$n_samps)
@@ -310,6 +331,10 @@ fit_mdr_temp <- function(data,
     plot(model_samps_coda, ask = TRUE) 
   }
   
+  if (!is.null(mcmc_samples_file)) {
+    saveRDS(model_samps_coda, mcmc_samples_file)
+  }
+
   make_function_jags(model_samps_coda,
                      mcmc_params,
                      model_type = "briere")
@@ -333,7 +358,10 @@ fit_efd_temp <- function(data,
                            n_samps = 20000,
                            n_burn = 10000
                          ),
-                         plot_fit = TRUE
+                         plot_fit = TRUE,
+                         # optional file to save the MCMC samples to, e.g. for
+                         # convergence checks
+                         mcmc_samples_file = NULL
 ) {
   species <- match.arg(species)
   
@@ -347,10 +375,13 @@ fit_efd_temp <- function(data,
   model <- define_jags_model(data_sub,
                              jags_quad.bug,
                              mcmc_params,
-                             inits = list(
-                               Tm = 31,
-                               T0 = 5,
-                               qd = 0.00007
+                             inits = make_jags_inits(
+                               list(
+                                 Tm = 31,
+                                 T0 = 5,
+                                 qd = 0.00007
+                               ),
+                               n_chains = mcmc_params$n_chains
                              ))
   
   update(model, mcmc_params$n_samps)
@@ -362,6 +393,10 @@ fit_efd_temp <- function(data,
     plot(model_samps_coda, ask = TRUE) 
   }
   
+  if (!is.null(mcmc_samples_file)) {
+    saveRDS(model_samps_coda, mcmc_samples_file)
+  }
+
   make_function_jags(model_samps_coda,
                      mcmc_params,
                      model_type = "quad")
