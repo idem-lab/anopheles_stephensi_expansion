@@ -5,8 +5,10 @@
 # refit_path. This script then:
 #  1. checks MCMC convergence of the JAGS fits (MDR and EFD) numerically, with
 #     the Gelman-Rubin statistic (Rhat) and the effective sample size (ESS);
-#  2. estimates the Monte Carlo error of the posterior-mean curves that the JAGS
-#     fits save, by comparing them with the posterior mean over all the draws;
+#  2. compares the posterior-mean curves saved by the JAGS fits (both the refit
+#     and the saved fit) with the posterior mean over all the refit's draws. This
+#     measures their Monte Carlo error, and tests directly whether the saved
+#     curves are consistent with the code and data;
 #  3. compares each refitted function with its saved version in saved_path, over
 #     a grid of temperatures (and of densities or humidities, for the functions
 #     that take them), and reports the largest differences.
@@ -78,10 +80,10 @@ posterior_mean_all_chains <- function(samples, temperature, n_draws = 10000) {
 
 # summarise the differences between two sets of predictions on the same grid.
 # Relative differences are only computed where the reference value is at least
-# 1% of its maximum, to avoid dividing by values close to zero. For survival
-# probabilities, also compare the daily mortality (1 - p): its relative
-# difference is the relative difference in expected lifespan.
-compare_predictions <- function(grid, reference, other, probability = FALSE) {
+# 10% of its maximum, so that the near-zero edges of the curves don't dominate.
+# For daily survival probabilities, also compare the daily mortality (1 - p):
+# its relative difference is the relative difference in expected lifespan.
+compare_predictions <- function(grid, reference, other, daily_survival = FALSE) {
 
   describe_point <- function(i) {
     if (length(i) == 0) {
@@ -96,7 +98,7 @@ compare_predictions <- function(grid, reference, other, probability = FALSE) {
 
   relative_difference <- function(reference, other) {
     keep <- !is.na(reference) &
-      abs(reference) >= 0.01 * max(abs(reference), na.rm = TRUE)
+      abs(reference) >= 0.1 * max(abs(reference), na.rm = TRUE)
     ifelse(keep, abs(other - reference) / abs(reference), NA)
   }
 
@@ -111,7 +113,7 @@ compare_predictions <- function(grid, reference, other, probability = FALSE) {
     at_max_rel_diff = describe_point(which.max(rel_diff))
   )
 
-  if (probability) {
+  if (daily_survival) {
     mort_rel_diff <- relative_difference(1 - reference, 1 - other)
     result <- result %>%
       mutate(
@@ -189,33 +191,40 @@ cat("\nLargest Rhat: ", signif(max(convergence$rhat), 4),
 # make_function_jags() computes the posterior-mean curve from 1000 draws, but
 # make.sims.temp.resp() indexes the draws within the first chain only: thinned
 # draws from chain 1 for the Briere model (MDR), and the first 1000 consecutive
-# draws of chain 1 for the quadratic model (EFD). Compare that curve with the
-# posterior mean over draws from all chains, to see how big this Monte Carlo
-# error is.
+# draws of chain 1 for the quadratic model (EFD). Compare the refitted and the
+# saved curves with the posterior mean over draws from all chains of the refit.
+# If the saved curve is about as close to it as the refitted curve is, the
+# saved curve is consistent with the code and data.
 
 monte_carlo_error <- imap(
   mcmc_samples,
   function(samples, name) {
     all_chains <- posterior_mean_all_chains(samples,
                                             temperature_grid$temperature)
-    saved_curve <- rehydrate(refit_path, name)(temperature_grid$temperature)
     in_data_range <- temperature_grid$temperature >= 16 &
       temperature_grid$temperature <= 36
-    bind_rows(
-      "0-50" = compare_predictions(temperature_grid,
-                                   reference = all_chains,
-                                   other = saved_curve),
-      "16-36" = compare_predictions(temperature_grid[in_data_range, ],
-                                    reference = all_chains[in_data_range],
-                                    other = saved_curve[in_data_range]),
-      .id = "temperature_range_C"
+    map(
+      c(refit = refit_path, saved = saved_path),
+      function(path) {
+        curve <- rehydrate(path, name)(temperature_grid$temperature)
+        bind_rows(
+          "0-50" = compare_predictions(temperature_grid,
+                                       reference = all_chains,
+                                       other = curve),
+          "16-36" = compare_predictions(temperature_grid[in_data_range, ],
+                                        reference = all_chains[in_data_range],
+                                        other = curve[in_data_range]),
+          .id = "temperature_range_C"
+        )
+      }
     ) %>%
+      bind_rows(.id = "curve") %>%
       mutate(fun = name, .before = 1)
   }
 ) %>%
   bind_rows()
 
-cat("== 2. Monte Carlo error: saved posterior-mean curve vs mean over all chains ==\n")
+cat("== 2. Refitted and saved posterior-mean curves vs mean over all chains of the refit ==\n")
 print(monte_carlo_error, n = Inf, width = Inf)
 cat("\n")
 
@@ -246,41 +255,41 @@ load_ds <- function(species) {
 }
 
 # each function to compare: how to load it, the grid to compare it on, how to
-# predict on that grid, and whether it returns a survival probability
-temperature_function <- function(load, probability = FALSE) {
+# predict on that grid, and whether it returns a daily survival probability
+temperature_function <- function(load, daily_survival = FALSE) {
   list(load = load,
        grid = temperature_grid,
        predict = function(f, grid) f(grid$temperature),
-       probability = probability)
+       daily_survival = daily_survival)
 }
 
 density_function <- function(name) {
   list(load = function(path) rehydrate(path, name),
        grid = density_grid,
        predict = function(f, grid) f(grid$temperature, grid$density),
-       probability = TRUE)
+       daily_survival = TRUE)
 }
 
 humidity_function <- function(species) {
   list(load = load_ds(species),
        grid = humidity_grid,
        predict = function(f, grid) f(grid$temperature, grid$humidity),
-       probability = TRUE)
+       daily_survival = TRUE)
 }
 
 functions_to_check <- list(
   mdr_temp_As = temperature_function(function(path) rehydrate(path, "mdr_temp_As")),
   efd_temp_As = temperature_function(function(path) rehydrate(path, "efd_temp_As")),
   das_temp_As = temperature_function(function(path) rehydrate(path, "das_temp_As"),
-                                     probability = TRUE),
-  pea_temp_As = temperature_function(load_pea("As"), probability = TRUE),
+                                     daily_survival = TRUE),
+  pea_temp_As = temperature_function(load_pea("As")),
   das_temp_dens_As = density_function("das_temp_dens_As"),
   ds_temp_humid_As = humidity_function("An. stephensi"),
   mdr_temp_Ag = temperature_function(function(path) rehydrate(path, "mdr_temp_Ag")),
   efd_temp_Ag = temperature_function(function(path) rehydrate(path, "efd_temp_Ag")),
   das_temp_Ag = temperature_function(function(path) rehydrate(path, "das_temp_Ag"),
-                                     probability = TRUE),
-  pea_temp_Ag = temperature_function(load_pea("Ag"), probability = TRUE),
+                                     daily_survival = TRUE),
+  pea_temp_Ag = temperature_function(load_pea("Ag")),
   das_temp_dens_Ag = density_function("das_temp_dens_Ag"),
   ds_temp_humid_Ag = humidity_function("An. gambiae")
 )
@@ -297,11 +306,11 @@ differences <- imap(
       "0-50" = compare_predictions(spec$grid,
                                    reference = saved,
                                    other = refit,
-                                   probability = spec$probability),
+                                   daily_survival = spec$daily_survival),
       "16-36" = compare_predictions(spec$grid[in_data_range, ],
                                     reference = saved[in_data_range],
                                     other = refit[in_data_range],
-                                    probability = spec$probability),
+                                    daily_survival = spec$daily_survival),
       .id = "temperature_range_C"
     ) %>%
       mutate(fun = name, .before = 1)

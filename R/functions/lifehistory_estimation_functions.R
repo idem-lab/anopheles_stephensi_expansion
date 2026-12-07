@@ -204,16 +204,14 @@ tau ~ dgamma(0.0001, 0.0001)
 
 # make a list of initial values with one element per MCMC chain, each with its
 # own JAGS random number generator and seed. JAGS's RNGs are separate from R's,
-# so set.seed() alone does not make a JAGS run reproducible. Drawing the JAGS
-# seeds from R's RNG means a single set.seed() call before fitting makes the
-# whole fit reproducible.
-make_jags_inits <- function(inits, n_chains) {
-  seeds <- sample.int(.Machine$integer.max, n_chains)
-  lapply(seeds,
-         function(seed) {
+# so set.seed() does not make a JAGS run reproducible. Chain i gets the seed
+# seed + i, so each fit is reproducible on its own, whatever runs before it.
+make_jags_inits <- function(inits, n_chains, seed) {
+  lapply(seq_len(n_chains),
+         function(chain) {
            c(inits,
              list(.RNG.name = "base::Mersenne-Twister",
-                  .RNG.seed = seed))
+                  .RNG.seed = seed + chain))
          })
 }
 
@@ -299,7 +297,9 @@ fit_mdr_temp <- function(data,
                          plot_fit = TRUE,
                          # optional file to save the MCMC samples to, e.g. for
                          # convergence checks
-                         mcmc_samples_file = NULL
+                         mcmc_samples_file = NULL,
+                         # seed for the JAGS chains: chain i uses seed + i
+                         seed = 1
 ) {
   species <- match.arg(species)
   
@@ -319,7 +319,8 @@ fit_mdr_temp <- function(data,
                                  T0 = 5,
                                  c = 0.00007
                                ),
-                               n_chains = mcmc_params$n_chains
+                               n_chains = mcmc_params$n_chains,
+                               seed = seed
                              ))
   
   update(model, mcmc_params$n_samps)
@@ -361,7 +362,9 @@ fit_efd_temp <- function(data,
                          plot_fit = TRUE,
                          # optional file to save the MCMC samples to, e.g. for
                          # convergence checks
-                         mcmc_samples_file = NULL
+                         mcmc_samples_file = NULL,
+                         # seed for the JAGS chains: chain i uses seed + i
+                         seed = 1
 ) {
   species <- match.arg(species)
   
@@ -381,7 +384,8 @@ fit_efd_temp <- function(data,
                                  T0 = 5,
                                  qd = 0.00007
                                ),
-                               n_chains = mcmc_params$n_chains
+                               n_chains = mcmc_params$n_chains,
+                               seed = seed
                              ))
   
   update(model, mcmc_params$n_samps)

@@ -18,9 +18,10 @@ library(metR)
 
 source("R/functions/lifehistory_estimation_functions.R")
 
-# Seed for R's random number generator. JAGS's RNGs are separate from R's, so
-# the fitting functions draw a seed for each JAGS chain from R's RNG (see
-# make_jags_inits()). Setting the seed here makes the whole refit reproducible.
+# Seed for the refit. It seeds R's random number generator, and is also passed
+# to each JAGS fit, since JAGS's RNGs are separate from R's (chain i of each fit
+# uses seed + i; see make_jags_inits()). This makes the whole refit
+# reproducible, and each JAGS fit reproducible on its own.
 seed <- 2026
 set.seed(seed)
 
@@ -59,14 +60,18 @@ data_villena <- load_villena_data()
 # The MCMC samples from these JAGS fits are saved next to the fitted functions,
 # for the convergence checks in R/check_lifehistory_refit.R
 mdr_temp_As <- fit_mdr_temp(data_villena, species = "An. stephensi",
+                            seed = seed,
                             mcmc_samples_file = file.path(storage_path, "mcmc_samples_mdr_temp_As.RDS"))
 mdr_temp_Ag <- fit_mdr_temp(data_villena, species = "An. gambiae",
+                            seed = seed,
                             mcmc_samples_file = file.path(storage_path, "mcmc_samples_mdr_temp_Ag.RDS"))
 
 # EFD: eggs per female per day as a function of temperature
 efd_temp_As <- fit_efd_temp(data_villena, species = "An. stephensi",
+                            seed = seed,
                             mcmc_samples_file = file.path(storage_path, "mcmc_samples_efd_temp_As.RDS"))
 efd_temp_Ag <- fit_efd_temp(data_villena, species = "An. gambiae",
+                            seed = seed,
                             mcmc_samples_file = file.path(storage_path, "mcmc_samples_efd_temp_Ag.RDS"))
 
 # DAS: daily probability of survival in the aquatic stages (eggs, larvae, pupae)

@@ -124,7 +124,14 @@ Everything below describes the repo as it is now. It is still accurate, but read
 
 ### Pipeline (scripts communicate only through files in `output/` and `data/`)
 
-1. `estimate_lifehistory_parameters.R` (rjags, mgcv) *[microclimate, inherited]*: fits temperature/humidity/density-dependent life-history functions (MDR, EFD, DAS, PEA, adult survival) for *An. stephensi* (`_As`) and *An. gambiae* (`_Ag`). It "dehydrates" them to `data/life_history_params/dehydrated/*.RDS`.
+1. `estimate_lifehistory_parameters.R` (rjags, mgcv) *[microclimate, inherited]*: fits temperature/humidity/density-dependent life-history functions (MDR, EFD, DAS, PEA, adult survival) for *An. stephensi* (`_As`) and *An. gambiae* (`_Ag`). It "dehydrates" them to `*.RDS` files.
+   - **Where the fits go:**
+     - The saved fits that other scripts load are in `data/life_history_params/dehydrated/`.
+     - A refit writes to `output/life_history_params/dehydrated_refit/` by default, together with the JAGS MCMC samples.
+     - `check_lifehistory_refit.R` compares a refit with the saved fits.
+     - To replace the saved fits, switch `storage_path` at the top of the script.
+   - **Seeds:** the refit is seeded (`seed` at the top), and each JAGS chain gets its own seed.
+   - **Software:** it needs JAGS 5 for the current CRAN rjags, and `mgcViz` for DHARMa's residual checks.
    - `rehydrate_lifehistory_function()` / `get_lifehistory_functions()` in `functions/micro_functions.R` reload them.
    - The dehydrate/rehydrate mechanism is fragile. `dehydrate_lifehistory_function()` (in `functions/lifehistory_estimation_functions.R`) hard-codes dummy function bodies per argument signature, so it has to be updated whenever an estimated function changes form.
 2. `map_mechanistic_suitability.R` (NicheMapR + snowfall, 8 CPUs, takes hours) *[microclimate, inherited]*: runs a microclimate model, a cone larval-habitat model and a population simulation for every climate-grid cell. Writes monthly `output/rasters/derived/An_{stephensi,gambiae}_mechanistic_abundance.tif`.
