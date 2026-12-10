@@ -76,7 +76,7 @@ Generations do not overlap. Males, unmated females, and mated females once they 
 ### Larval habitat
 
 ```math
-h_c = a_c \exp\left(x_c^\top b\right), \qquad L_k = \sum_{c \in k} h_c \tag{1}
+h_c = a_c \exp\left(x_c^\top b\right), \qquad L_k = \sum_{c \in k} h_c \qquad\qquad (1)
 ```
 
 $h_c$ is the larval habitat in pixel $c$. It is the pixel's area, $a_c$, times a log-linear function of habitat covariates, $x_c$, with coefficients $b$. Pixel area is needed because 1/24° pixels shrink towards the poles. The covariates are, as in the legacy model:
@@ -94,7 +94,7 @@ This habitat definition is the legacy one, chosen as a starting point because it
 **Climate shape.** For pixel $c$ in month $m$, the climate shape $f_{c,m}$ is built from life-history functions fitted to published lab data:
 
 ```math
-f_{c,m} = \underbrace{\mathrm{EFD}(T)}_{\text{eggs per female per day}} \times \underbrace{\mathrm{DAS}(T)^{1/\mathrm{MDR}(T)}}_{\text{egg-to-adult survival}} \times \underbrace{\frac{1}{-\log \mathrm{DS}(T, H)}}_{\text{adult lifespan, days}} \tag{2}
+f_{c,m} = \underbrace{\mathrm{EFD}(T)}_{\text{eggs per female per day}} \times \underbrace{\mathrm{DAS}(T)^{1/\mathrm{MDR}(T)}}_{\text{egg-to-adult survival}} \times \underbrace{\frac{1}{-\log \mathrm{DS}(T, H)}}_{\text{adult lifespan, days}} \qquad\qquad (2)
 ```
 
 $T$ and $H$ are hourly microclimate temperature and relative humidity. The three factors are:
@@ -111,7 +111,7 @@ Their product is the lifetime number of adult offspring per female when there is
 **Patch value.** The effective fecundity of patch $k$ in generation $t$ is the habitat-weighted mean of $f$ over the patch's pixels, for the month of that generation, times one free scale $\psi$:
 
 ```math
-\lambda_{k,t} = \psi \, \frac{\sum_{c \in k} f_{c,m(t)} \, h_c}{\sum_{c \in k} h_c} \tag{3}
+\lambda_{k,t} = \psi \, \frac{\sum_{c \in k} f_{c,m(t)} \, h_c}{\sum_{c \in k} h_c} \qquad\qquad (3)
 ```
 
 $\psi$ is inferred. It absorbs whatever the lab curves leave out: mortality in the field, and the conversion from lifetime output to one brood per one-month generation. Through (14) and (19), $\lambda_{k,t}$ is the mean number of offspring per mated female that reach adulthood when there is no competition.
@@ -147,7 +147,7 @@ The ingredients of dispersal are as follows.
 **Probability of being carried.** For an adult (superscript $A$) or a juvenile (superscript $J$) in unit $u$, over one generation:
 
 ```math
-P^A_u = 1 - \exp\left(-\varepsilon^A \, \frac{V_u}{L_u}\right), \qquad P^J_u = 1 - \exp\left(-\varepsilon^J \, \frac{V_u}{L_u}\right) \tag{4}
+P^A_u = 1 - \exp\left(-\varepsilon^A \, \frac{V_u}{L_u}\right), \qquad P^J_u = 1 - \exp\left(-\varepsilon^J \, \frac{V_u}{L_u}\right) \qquad\qquad (4)
 ```
 
 $V_u$ is the unit's journey volume to other units and countries. $\varepsilon^A$ and $\varepsilon^J$ are the jump rates for adults and juveniles, which are inferred. The hazard, $\varepsilon V_u / L_u$, is proportional to journeys per unit of habitat. It is the same for every mosquito in the unit, and the probability saturates at 1 as journeys increase.
@@ -159,13 +159,13 @@ $V_u$ is the unit's journey volume to other units and countries. $\varepsilon^A$
 **Expected dispersal.** Put together, the expected share of mated adult females in patch $\ell$ that end up in patch $k$ is
 
 ```math
-d^A_{\ell k} = \left(1 - P^A_{u(\ell)}\right) \chi_{\ell k} \; + \; P^A_{u(\ell)} \sum_{v \neq u(\ell)} q_{u(\ell) v} \, [k \in v] \, \frac{L_k}{L_v} \tag{5}
+d^A_{\ell k} = \left(1 - P^A_{u(\ell)}\right) \chi_{\ell k} \; + \; P^A_{u(\ell)} \sum_{v \neq u(\ell)} q_{u(\ell) v} \, [k \in v] \, \frac{L_k}{L_v} \qquad\qquad (5)
 ```
 
 where $`[k \in v]`$ is 1 if patch $k$ lies in destination $v$ and 0 otherwise. The first term is creep by those not carried, and the second is jump. Juveniles have the same jump term with $\varepsilon^J$, but no creep, so their kernel is replaced by staying put:
 
 ```math
-d^J_{\ell k} = \left(1 - P^J_{u(\ell)}\right) [k = \ell] \; + \; P^J_{u(\ell)} \sum_{v \neq u(\ell)} q_{u(\ell) v} \, [k \in v] \, \frac{L_k}{L_v} \tag{6}
+d^J_{\ell k} = \left(1 - P^J_{u(\ell)}\right) [k = \ell] \; + \; P^J_{u(\ell)} \sum_{v \neq u(\ell)} q_{u(\ell) v} \, [k \in v] \, \frac{L_k}{L_v} \qquad\qquad (6)
 ```
 
 Each row of (5) and (6) sums to 1. The simulation does not apply these matrices directly. It draws individuals as in (9)–(13) and (15)–(18), which have these expected shares plus extra variation.
@@ -186,13 +186,13 @@ Each row of (5) and (6) sums to 1. The simulation does not apply these matrices 
 The probability that a female in patch $k$ is mated is
 
 ```math
-\phi_{k,t} = \begin{cases} 1 - \exp\left(-\beta \, M_{k,t} / F_{k,t}\right) & \text{if } F_{k,t} > 0, \\ 0 & \text{if } F_{k,t} = 0, \end{cases} \tag{7}
+\phi_{k,t} = \begin{cases} 1 - \exp\left(-\beta \, M_{k,t} / F_{k,t}\right) & \text{if } F_{k,t} > 0, \\ 0 & \text{if } F_{k,t} = 0, \end{cases} \qquad\qquad (7)
 ```
 
 where $\beta$ is the mating efficiency, a fixed value. The probability rises with the ratio of males to females and tends to 1. The number of mated females is
 
 ```math
-\tilde F_{k,t} \sim \mathrm{Binomial}\left(F_{k,t}, \ \phi_{k,t}\right) \tag{8}
+\tilde F_{k,t} \sim \mathrm{Binomial}\left(F_{k,t}, \ \phi_{k,t}\right) \qquad\qquad (8)
 ```
 
 #### Adult dispersal
@@ -200,31 +200,31 @@ where $\beta$ is the mating efficiency, a fixed value. The probability rises wit
 Only mated females disperse. In each origin patch $\ell$ they are first split into those not carried by people, who creep, and those carried, who jump:
 
 ```math
-\left(\tilde F^{\mathrm{creep}}_{\ell,t}, \ \tilde F^{\mathrm{jump}}_{\ell,t}\right) \sim \mathrm{DirMult}\left(\tilde F_{\ell,t}; \ \gamma^A_0 \left(1 - P^A_{u(\ell)}\right), \ \gamma^A_0 P^A_{u(\ell)}\right) \tag{9}
+\left(\tilde F^{\mathrm{creep}}_{\ell,t}, \ \tilde F^{\mathrm{jump}}_{\ell,t}\right) \sim \mathrm{DirMult}\left(\tilde F_{\ell,t}; \ \gamma^A_0 \left(1 - P^A_{u(\ell)}\right), \ \gamma^A_0 P^A_{u(\ell)}\right) \qquad\qquad (9)
 ```
 
 The not-carried females are spread over destination patches $k$, including $k = \ell$ (staying), by the creep shares. $\chi_{\ell \cdot}$ is row $\ell$ of $\chi$, the vector of $\chi_{\ell k}$ over all $k$:
 
 ```math
-\left(\tilde F^{\mathrm{creep}}_{\ell k,t}\right)_{k} \sim \mathrm{DirMult}\left(\tilde F^{\mathrm{creep}}_{\ell,t}; \ \gamma^A_{\mathrm{creep}} \, \chi_{\ell \cdot}\right) \tag{10}
+\left(\tilde F^{\mathrm{creep}}_{\ell k,t}\right)_{k} \sim \mathrm{DirMult}\left(\tilde F^{\mathrm{creep}}_{\ell,t}; \ \gamma^A_{\mathrm{creep}} \, \chi_{\ell \cdot}\right) \qquad\qquad (10)
 ```
 
 The carried females are spread over destinations $v$ (other admin-1 units of the same country, and other countries) by the route shares of their unit:
 
 ```math
-\left(\tilde F^{\mathrm{jump}}_{\ell v,t}\right)_{v \neq u(\ell)} \sim \mathrm{DirMult}\left(\tilde F^{\mathrm{jump}}_{\ell,t}; \ \gamma^A_{\mathrm{jump}} \, q_{u(\ell) \cdot}\right) \tag{11}
+\left(\tilde F^{\mathrm{jump}}_{\ell v,t}\right)_{v \neq u(\ell)} \sim \mathrm{DirMult}\left(\tilde F^{\mathrm{jump}}_{\ell,t}; \ \gamma^A_{\mathrm{jump}} \, q_{u(\ell) \cdot}\right) \qquad\qquad (11)
 ```
 
 Those that reach destination $v$ land in its patches in proportion to habitat:
 
 ```math
-\left(\tilde F^{\mathrm{jump}}_{\ell v k,t}\right)_{k \in v} \sim \mathrm{Multinomial}\left(\tilde F^{\mathrm{jump}}_{\ell v,t}, \ \left(L_k / L_v\right)_{k \in v}\right) \tag{12}
+\left(\tilde F^{\mathrm{jump}}_{\ell v k,t}\right)_{k \in v} \sim \mathrm{Multinomial}\left(\tilde F^{\mathrm{jump}}_{\ell v,t}, \ \left(L_k / L_v\right)_{k \in v}\right) \qquad\qquad (12)
 ```
 
 The mated females in patch $k$ after dispersal are those that crept there, from any patch, plus those that jumped there:
 
 ```math
-\bar F_{k,t} = \sum_{\ell} \left(\tilde F^{\mathrm{creep}}_{\ell k,t} + \sum_{v} \tilde F^{\mathrm{jump}}_{\ell v k,t}\right) \tag{13}
+\bar F_{k,t} = \sum_{\ell} \left(\tilde F^{\mathrm{creep}}_{\ell k,t} + \sum_{v} \tilde F^{\mathrm{jump}}_{\ell v k,t}\right) \qquad\qquad (13)
 ```
 
 with $\tilde F^{\mathrm{jump}}_{\ell v k,t} = 0$ when $k$ is not in $v$.
@@ -236,7 +236,7 @@ $\gamma^A_0$, $\gamma^A_{\mathrm{creep}}$ and $\gamma^A_{\mathrm{jump}}$ are Dir
 Each mated female lays one brood per generation, a negative binomial draw with mean $\lambda_{k,t}$ and size $\theta$. The sum of $\bar F_{k,t}$ independent such broods is again negative binomial, so the juveniles produced in patch $k$ are
 
 ```math
-J_{k,t} \sim \mathrm{NegBin}\left(\text{mean} = \lambda_{k,t} \bar F_{k,t}, \ \text{size} = \theta \bar F_{k,t}\right) \tag{14}
+J_{k,t} \sim \mathrm{NegBin}\left(\text{mean} = \lambda_{k,t} \bar F_{k,t}, \ \text{size} = \theta \bar F_{k,t}\right) \qquad\qquad (14)
 ```
 
 With no females, $J_{k,t} = 0$. Females lay in the patch they dispersed to, so they take that patch's effective fecundity. $\theta$ sets how variable brood sizes are: the smaller it is, the more variable. The only change from the sister model is that $\lambda$ has a generation index.
@@ -246,23 +246,23 @@ With no females, $J_{k,t} = 0$. Females lay in the patch they dispersed to, so t
 Juveniles do not creep for now, so they either stay or jump. The split uses the juvenile probability of being carried, $P^J$, from (4):
 
 ```math
-\left(J^{\mathrm{stay}}_{\ell,t}, \ J^{\mathrm{jump}}_{\ell,t}\right) \sim \mathrm{DirMult}\left(J_{\ell,t}; \ \gamma^J_0 \left(1 - P^J_{u(\ell)}\right), \ \gamma^J_0 P^J_{u(\ell)}\right) \tag{15}
+\left(J^{\mathrm{stay}}_{\ell,t}, \ J^{\mathrm{jump}}_{\ell,t}\right) \sim \mathrm{DirMult}\left(J_{\ell,t}; \ \gamma^J_0 \left(1 - P^J_{u(\ell)}\right), \ \gamma^J_0 P^J_{u(\ell)}\right) \qquad\qquad (15)
 ```
 
 The juveniles that jump go to destinations, and land by habitat, as adults do, with concentration $\gamma^J_{\mathrm{jump}}$:
 
 ```math
-\left(J^{\mathrm{jump}}_{\ell v,t}\right)_{v \neq u(\ell)} \sim \mathrm{DirMult}\left(J^{\mathrm{jump}}_{\ell,t}; \ \gamma^J_{\mathrm{jump}} \, q_{u(\ell) \cdot}\right) \tag{16}
+\left(J^{\mathrm{jump}}_{\ell v,t}\right)_{v \neq u(\ell)} \sim \mathrm{DirMult}\left(J^{\mathrm{jump}}_{\ell,t}; \ \gamma^J_{\mathrm{jump}} \, q_{u(\ell) \cdot}\right) \qquad\qquad (16)
 ```
 
 ```math
-\left(J^{\mathrm{jump}}_{\ell v k,t}\right)_{k \in v} \sim \mathrm{Multinomial}\left(J^{\mathrm{jump}}_{\ell v,t}, \ \left(L_k / L_v\right)_{k \in v}\right) \tag{17}
+\left(J^{\mathrm{jump}}_{\ell v k,t}\right)_{k \in v} \sim \mathrm{Multinomial}\left(J^{\mathrm{jump}}_{\ell v,t}, \ \left(L_k / L_v\right)_{k \in v}\right) \qquad\qquad (17)
 ```
 
 The juveniles in patch $k$ after dispersal are those that stayed plus those that jumped there (again with $J^{\mathrm{jump}}_{\ell v k,t} = 0$ when $k$ is not in $v$):
 
 ```math
-\bar J_{k,t} = J^{\mathrm{stay}}_{k,t} + \sum_{\ell} \sum_{v} J^{\mathrm{jump}}_{\ell v k,t} \tag{18}
+\bar J_{k,t} = J^{\mathrm{stay}}_{k,t} + \sum_{\ell} \sum_{v} J^{\mathrm{jump}}_{\ell v k,t} \qquad\qquad (18)
 ```
 
 #### Juvenile competition
@@ -270,7 +270,7 @@ The juveniles in patch $k$ after dispersal are those that stayed plus those that
 Juveniles compete for larval habitat in the patch they are in after dispersal. Survival to adulthood follows a Beverton–Holt form:
 
 ```math
-\hat N_{k,t} \sim \mathrm{Binomial}\left(\bar J_{k,t}, \ \frac{1}{1 + \alpha_k \bar J_{k,t}}\right), \qquad \alpha_k = \frac{\kappa}{L_k} \tag{19}
+\hat N_{k,t} \sim \mathrm{Binomial}\left(\bar J_{k,t}, \ \frac{1}{1 + \alpha_k \bar J_{k,t}}\right), \qquad \alpha_k = \frac{\kappa}{L_k} \qquad\qquad (19)
 ```
 
 $\hat N_{k,t}$ is the number of new adults. The survival probability falls as juveniles crowd the patch. The expected number of survivors, $\bar J_{k,t} / (1 + \alpha_k \bar J_{k,t})$, rises with $\bar J_{k,t}$ but never exceeds $1 / \alpha_k = L_k / \kappa$. The competition coefficient $\kappa$ is inferred. Dividing it by the patch's habitat $L_k$ makes competition weaker where there is more habitat, so, other things being equal, patches with more habitat hold more mosquitoes.
@@ -278,7 +278,7 @@ $\hat N_{k,t}$ is the number of new adults. The survival probability falls as ju
 #### Sex assignment
 
 ```math
-M_{k,t+1} \sim \mathrm{Binomial}\left(\hat N_{k,t}, \ \sigma\right), \qquad F_{k,t+1} = \hat N_{k,t} - M_{k,t+1} \tag{20}
+M_{k,t+1} \sim \mathrm{Binomial}\left(\hat N_{k,t}, \ \sigma\right), \qquad F_{k,t+1} = \hat N_{k,t} - M_{k,t+1} \qquad\qquad (20)
 ```
 
 $\sigma$ is the share of new adults that are male, fixed at 0.5. (Evans et al. measured 0.58 male, n = 423.)
@@ -290,13 +290,13 @@ The legacy model had a fixed carrying capacity $K_k$ for each patch. This model 
 At the equilibrium sex ratio, $M/F = \sigma / (1 - \sigma)$, the probability that a female is mated (7) is
 
 ```math
-\phi^{\ast} = 1 - \exp\left(-\beta \, \frac{\sigma}{1 - \sigma}\right) \tag{21}
+\phi^{\ast} = 1 - \exp\left(-\beta \, \frac{\sigma}{1 - \sigma}\right) \qquad\qquad (21)
 ```
 
 and the reproduction number of patch $k$ in generation $t$ is
 
 ```math
-R_{0,k,t} = \lambda_{k,t} \, (1 - \sigma) \, \phi^{\ast} \tag{22}
+R_{0,k,t} = \lambda_{k,t} \, (1 - \sigma) \, \phi^{\ast} \qquad\qquad (22)
 ```
 
 $R_{0,k,t}$ is the expected number of mated daughters per mated female when the population is small, so that competition is negligible, and without dispersal. A mated female has $\lambda_{k,t}$ adult offspring, a share $1 - \sigma$ of them are female, and each of those is mated with probability $\phi^{\ast}$.
@@ -304,7 +304,7 @@ $R_{0,k,t}$ is the expected number of mated daughters per mated female when the 
 A patch can hold a population over the year if its reproduction numbers over the $G$ generations of a year multiply to more than 1:
 
 ```math
-\prod_{t=1}^{G} R_{0,k,t} > 1 \tag{23}
+\prod_{t=1}^{G} R_{0,k,t} > 1 \qquad\qquad (23)
 ```
 
 Without noise, the model settles into a cycle that repeats every $G$ generations.
@@ -322,7 +322,7 @@ Detection is the simulator's observation step. It is the detection model inherit
 **Adults at a detection point.** A patch's adults are shared out over its pixels in proportion to habitat times the climate shape, and point $i$ gets the share of its pixel:
 
 ```math
-A_{i,t} = N_{k(i),t} \, w_{i,t}, \qquad w_{i,t} = \frac{f_{c(i),m(t)} \, h_{c(i)}}{\sum_{c \in k(i)} f_{c,m(t)} \, h_c} \tag{24}
+A_{i,t} = N_{k(i),t} \, w_{i,t}, \qquad w_{i,t} = \frac{f_{c(i),m(t)} \, h_{c(i)}}{\sum_{c \in k(i)} f_{c,m(t)} \, h_c} \qquad\qquad (24)
 ```
 
 $N_{k,t} = F_{k,t} + M_{k,t}$ is the number of adults in patch $k$ at the start of generation $t$. $f$ is the same climate shape that sets $\lambda$ in (3). If $f$ is zero in every pixel of a patch in some month, the weights fall back to habitat alone, $h_{c(i)} / L_{k(i)}$.
@@ -330,7 +330,7 @@ $N_{k,t} = F_{k,t} + M_{k,t}$ is the number of adults in patch $k$ at the start 
 **Annual detection probability.**
 
 ```math
-p_{i,y} = 1 - \exp\left(-\rho_i \, \frac{1}{G} \sum_{t \in y} A_{i,t}\right), \qquad \mathrm{logit}(\rho_i) = \delta_0 + \delta_1 \log(1 + e_i), \quad \delta_1 \ge 0 \tag{25}
+p_{i,y} = 1 - \exp\left(-\rho_i \, \frac{1}{G} \sum_{t \in y} A_{i,t}\right), \qquad \mathrm{logit}(\rho_i) = \delta_0 + \delta_1 \log(1 + e_i), \quad \delta_1 \ge 0 \qquad\qquad (25)
 ```
 
 $p_{i,y}$ is the probability that *An. stephensi* is detected at point $i$ at least once in year $y$. The sum runs over the generations $t$ in year $y$, so $\frac{1}{G} \sum_{t \in y} A_{i,t}$ is the year's mean number of adults at the point. The form is the probability of at least one event when events happen at rate $\rho_i$ per adult over the year. The per-adult rate $\rho_i$ lies between 0 and 1. On the logit scale it is linear in $\log(1 + e_i)$, with intercept $\delta_0$ and slope $\delta_1$, both inferred. The slope is constrained to be non-negative, so detectability cannot fall as $e_i$ rises.
@@ -340,7 +340,7 @@ $e_i$ is the detection density at point $i$, read from `output/rasters/derived/a
 **Detection draws.**
 
 ```math
-D_{i,y} \sim \mathrm{Bernoulli}(p_{i,y}), \qquad Y_i = \min\{y : D_{i,y} = 1\} \tag{26}
+D_{i,y} \sim \mathrm{Bernoulli}(p_{i,y}), \qquad Y_i = \min\{y : D_{i,y} = 1\} \qquad\qquad (26)
 ```
 
 $D_{i,y}$ is 1 if there is a detection at point $i$ in year $y$, and $Y_i$ is the first year with a detection. $Y_i$ is right-censored at the last year: if there is no detection by then, the point is recorded as never detected. For every point, the simulator returns `year_first_detected` and `ever_detected`, the same format as the observed data (`output/tabular/first_detection.RDS`) plus the background points.
