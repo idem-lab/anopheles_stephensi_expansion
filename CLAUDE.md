@@ -11,7 +11,8 @@ What is changing is the model that does it:
 - **Keep (inherit) from this repo:**
   - the **microclimatic model**: the NicheMapR-based mechanistic climatic suitability, driven by the estimated life-history functions;
   - the **detection process model**: how we observe first detections.
-- **Port in:** the **discrete-generation stochastic metapopulation model** from the sister repo [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim). It replaces the deterministic Beverton–Holt dynamic range model currently written in greta/greta.dynamics.
+- **Port in:** the **stochastic metapopulation model** from the sister repo [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim). It replaces the deterministic Beverton–Holt dynamic range model currently written in greta/greta.dynamics.
+  - **Monthly steps here.** The sister model takes one step per generation. This repo runs it on monthly time steps and converts quantities defined per generation to the month (#18; the shared clock is discussed in #21).
 - **Rebuild here:** **dispersal**, as **creep** and **jump** (issue #9). This replaces both the legacy dispersal and the sister repo's dispersal matrices. Once it works here, it is ported back to the sister repo, so the two repos share one model again.
 - **Inference (later objective):** the new model is stochastic, so HMC (greta `mcmc()`) can no longer be used to fit it. The plan is to fit the model and make predictions with **amortised simulation-based inference (SBI) using BayesFlow**.
 
@@ -27,7 +28,7 @@ Use these two terms when writing about dispersal. They are defined by **what the
 
 - **Jump:** movement by people between admin level 1 units within a country, and between countries.
   - **Volumes:** from models fitted to the mobility data at the data's own level. No human mobility is predicted below admin level 1.
-  - **Departure:** every mosquito in a unit has the same hazard of being carried.
+  - **Departure:** every mated female in a unit has the same hazard of being carried. Juveniles are not carried in this repo: the adult jump rate absorbs their carriage (#9).
   - **Arrival:** random within the destination unit, or within the whole country for cross-border jumps, weighted by larval habitat.
 - **Creep:** all movement below that resolution: adult flight, plus local human movement that carries mosquitoes by accident.
   - **The model:** one continuous distance kernel with an inferred scale. It is not fitted to mobility data and not split into flight and human parts.
