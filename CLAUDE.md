@@ -80,8 +80,8 @@ The baseline grid is the sister repo's 50 km grid. Smaller patches will be explo
 - Keep PR descriptions short: what changed, why, and what the reviewer should check. Do not narrate the process.
 - **Whenever the user says "make a PR":**
   1. Open the PR.
-  2. Launch a new agent to review it. The review covers both what the PR delivers against its issue and the code diff.
-  3. Post the review on the PR as a comment, kept short so a human can take it in quickly.
+  2. Ask the user whether a review agent should be run on it. Do not run one without a yes.
+  3. If they say yes, launch a new agent to review it. The review covers both what the PR delivers against its issue and the code diff. Post the review on the PR as a comment, kept short so a human can take it in quickly.
 - `Closes #n` will not close the issue automatically. GitHub only acts on closing keywords in PRs into the default branch (`main`). Close the issue by hand once its PR is merged into `discrete_stochastic`.
 
 ### Issues: where progress is tracked
