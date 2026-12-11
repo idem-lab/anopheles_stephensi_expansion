@@ -312,7 +312,11 @@ $\hat N_{k,t}$ is the number of new adults. The survival probability falls as ju
 M_{k,t+1} \sim \mathrm{Binomial}\left(\hat N_{k,t}, \ \sigma\right), \qquad F_{k,t+1} = \hat N_{k,t} - M_{k,t+1} \qquad\qquad (17)
 ```
 
-$\sigma$ is the share of new adults that are male, fixed at 0.5. (Evans et al. measured 0.58 male, n = 423.)
+$\sigma$ is the share of new adults that are male, fixed at 0.5.
+- **Eggs are 1:1.** Males are XY, and Fisher's principle keeps parents investing equally in sons and daughters.
+- **Emergence is 1:1 only if larvae of both sexes survive equally.** A mother's investment ends when she lays, so larval deaths do not shift the egg ratio, but they can shift the emergence ratio. The juvenile survival used here (DAS, $p_{LA}$) comes from larval counts that do not record sex, so equal survival is assumed.
+- **The data agree when larvae are not crowded.** *An. stephensi* larvae reared one per cell gave 152 males of 318 adults (0.48; Fazeli-Dinan et al. 2022, Table 2, three water treatments pooled).
+- **Larvae reared in groups gave a male bias.** Larvae reared in groups at several densities, some with *Aedes aegypti*, gave 247 males of 423 (0.58; Evans et al. 2021, all temperatures and densities pooled). That may mean female larvae die more under competition. If so, the effect belongs in competition (16), and it would act in crowded patches, not at the low densities that decide invasion.
 
 ### Persistence
 
