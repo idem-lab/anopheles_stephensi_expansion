@@ -111,6 +111,9 @@ GitHub renders maths with MathJax in issues, PRs, comments and `.md` files, incl
   - Put anything that needs `\,`, `\{`, `\\` or alignment in a ```` ```math ```` block.
 - **No space just inside the dollars.** `$ x $` is not rendered as maths.
 - **A `|` inside inline maths splits a table cell.** In tables, write `\mid` or `\lvert x \rvert`.
+- **An `_` after `}` or `)` can start italics.** In `$\bar F^{+}_{k,t}$ ... $J_{k,t}$`, the two underscores pair up as italics and neither formula renders. Use the backtick form $`...`$ for such a formula.
+- **Inline maths inside `*...*` or `_..._` italics is not rendered.** Inside bold it is.
+- **Inline maths ending in `)` just before a `)` is not rendered.** `($b(T)$)` stays raw text, while `($b$)` and `$b(T)$,` render. Reword, or use the backtick form.
 - **Check before posting.** Render the text with `gh api -X POST /markdown -f mode=gfm -F text=@file.md`. The text inside each `<math-renderer>` element is what MathJax receives.
 
 ### `notes.md`: findings we chose not to address

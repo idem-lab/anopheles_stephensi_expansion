@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="670" viewBox="0 0 1600 670">
+<rect width="1600" height="670" fill="#ffffff"/>
+<text x="40" y="44" font-family="Helvetica, Arial, sans-serif" font-size="22" fill="#191919" text-anchor="start" font-weight="bold">How the effective growth <tspan font-style="italic">f</tspan> is built</text>
+<text x="40" y="100" font-family="Helvetica, Arial, sans-serif" font-size="28" fill="#191919" text-anchor="start" font-weight="normal"><tspan font-style="italic">f</tspan> = e<tspan baseline-shift="super" font-size="68%"><tspan font-style="italic">r d</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">m</tspan></tspan></tspan> / (1 − <tspan font-style="italic">σ</tspan>)</text>
+<text x="330" y="92" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#666666" text-anchor="start" font-weight="normal"><tspan font-style="italic">d</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">m</tspan></tspan>: days in the month</text>
+<text x="330" y="112" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#666666" text-anchor="start" font-weight="normal"><tspan font-style="italic">f</tspan>: expected adults (both sexes) at the next monthly census per mated female, before density dependence</text>
+<text x="40" y="160" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#666666" text-anchor="start" font-weight="normal">where <tspan font-style="italic">r</tspan>, the growth rate per day, solves the Euler–Lotka equation over her batches <tspan font-style="italic">k</tspan> = 0, 1, 2, …</text>
+<text x="40" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">1 =</text>
+<text x="92" y="259" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#191919" text-anchor="start" font-weight="normal">Σ</text>
+<text x="112" y="270" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#191919" text-anchor="start" font-weight="normal"><tspan font-style="italic">k</tspan></text>
+<text x="876" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">exp[−<tspan font-style="italic">r</tspan> (</text>
+<text x="1080" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">+</text>
+<text x="1200" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">+ <tspan font-style="italic">k</tspan></text>
+<text x="1328" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">)]</text>
+<rect x="150" y="225.0" width="104" height="50" rx="9" fill="#f2f2f2" stroke="#9c9c9c" stroke-width="2"/>
+<text x="202.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal">(1 − <tspan font-style="italic">σ</tspan>)</text>
+<rect x="268" y="225.0" width="62" height="50" rx="9" fill="#f2f2f2" stroke="#9c9c9c" stroke-width="2"/>
+<text x="299.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">s</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">J</tspan></tspan></text>
+<rect x="344" y="225.0" width="112" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="400.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">LA</tspan></tspan>(<tspan font-style="italic">T</tspan>)</text>
+<rect x="470" y="225.0" width="78" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="509.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">b</tspan>(<tspan font-style="italic">T</tspan>)</text>
+<rect x="562" y="225.0" width="80" height="50" rx="9" fill="#fdeee6" stroke="#f47230" stroke-width="2"/>
+<text x="602.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">S</tspan><tspan baseline-shift="super" font-size="68%"><tspan font-style="italic">k</tspan>+1</tspan></text>
+<rect x="656" y="225.0" width="206" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="759.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">ω</tspan><tspan baseline-shift="sub" font-size="68%">lab</tspan>(<tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="68%">1</tspan> + <tspan font-style="italic">kτ</tspan>; <tspan font-style="italic">T</tspan>)</text>
+<rect x="972" y="225.0" width="100" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="1022.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">D</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">J</tspan></tspan>(<tspan font-style="italic">T</tspan>)</text>
+<rect x="1110" y="225.0" width="82" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="1151.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="68%">1</tspan>(<tspan font-style="italic">T</tspan>)</text>
+<rect x="1250" y="225.0" width="70" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="1285.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">τ</tspan>(<tspan font-style="italic">T</tspan>)</text>
+<path d="M150 219.0 V213.0 H456 V219.0" fill="none" stroke="#666666" stroke-width="1.2"/>
+<text x="303.0" y="206.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666" text-anchor="middle" font-weight="normal">egg → adult daughter</text>
+<path d="M470 219.0 V213.0 H548 V219.0" fill="none" stroke="#666666" stroke-width="1.2"/>
+<text x="509.0" y="206.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666" text-anchor="middle" font-weight="normal">eggs per batch</text>
+<path d="M562 219.0 V213.0 H862 V219.0" fill="none" stroke="#666666" stroke-width="1.2"/>
+<text x="712.0" y="206.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666" text-anchor="middle" font-weight="normal">survival to her <tspan font-style="italic">k</tspan>-th batch</text>
+<path d="M876 219.0 V213.0 H1352 V219.0" fill="none" stroke="#666666" stroke-width="1.2"/>
+<text x="1114.0" y="206.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666" text-anchor="middle" font-weight="normal">her age at the <tspan font-style="italic">k</tspan>-th batch, counted from the egg</text>
+<path d="M202.0 275.0 L130.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M299.0 275.0 L322.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M400.0 275.0 L514.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M509.0 275.0 L706.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M602.0 275.0 L898.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M759.0 275.0 L1090.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M1022.0 275.0 L1282.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M1151.0 275.0 L1474.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M1285.0 275.0 L1474.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<rect x="40" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#9c9c9c" stroke-width="2"/>
+<path d="M40 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#f2f2f2" stroke="none"/>
+<line x1="40" y1="406" x2="220" y2="406" stroke="#9c9c9c" stroke-width="1"/>
+<text x="130.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">σ</tspan> = 0.5</text>
+<text x="52" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Share of offspring</text>
+<text x="52" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">that are male</text>
+<text x="52" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Fixed</text>
+<text x="52" y="501" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">equal sex ratio</text>
+<rect x="232" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#9c9c9c" stroke-width="2"/>
+<path d="M232 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#f2f2f2" stroke="none"/>
+<line x1="232" y1="406" x2="412" y2="406" stroke="#9c9c9c" stroke-width="1"/>
+<text x="322.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">s</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">J</tspan></tspan></text>
+<text x="244" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Juvenile field survival</text>
+<text x="244" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">factor, incl. egg hatch</text>
+<text x="244" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Inferred</text>
+<text x="244" y="501" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">from detection data,</text>
+<text x="244" y="519" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">prior on (0, 1]</text>
+<rect x="424" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<path d="M424 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#e9f2fc" stroke="none"/>
+<line x1="424" y1="406" x2="604" y2="406" stroke="#257de0" stroke-width="1"/>
+<text x="514.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">LA</tspan></tspan>(<tspan font-style="italic">T</tspan>)</text>
+<text x="436" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Survival from first</text>
+<text x="436" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">instar to adult</text>
+<text x="436" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Paaijmans et al. 2013</text>
+<text x="436" y="501" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">larvae reared at</text>
+<text x="436" y="519" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">16–36 °C</text>
+<rect x="616" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<path d="M616 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#e9f2fc" stroke="none"/>
+<line x1="616" y1="406" x2="796" y2="406" stroke="#257de0" stroke-width="1"/>
+<text x="706.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">b</tspan>(<tspan font-style="italic">T</tspan>)</text>
+<text x="628" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Eggs per batch: share</text>
+<text x="628" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">that lay × mean batch</text>
+<text x="628" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Miazgowicz et al. 2020</text>
+<text x="628" y="501" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">390 single females,</text>
+<text x="628" y="519" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">16–36 °C</text>
+<rect x="808" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#f47230" stroke-width="2"/>
+<path d="M808 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#fdeee6" stroke="none"/>
+<line x1="808" y1="406" x2="988" y2="406" stroke="#f47230" stroke-width="1"/>
+<text x="898.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">S</tspan> = 0.31</text>
+<text x="820" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Survival per</text>
+<text x="820" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">egg-laying cycle</text>
+<text x="820" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Reisen et al. 1986</text>
+<text x="820" y="501" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">age-graded wild</text>
+<text x="820" y="519" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">females, Punjab</text>
+<rect x="1000" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<path d="M1000 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#e9f2fc" stroke="none"/>
+<line x1="1000" y1="406" x2="1180" y2="406" stroke="#257de0" stroke-width="1"/>
+<text x="1090.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">ω</tspan><tspan baseline-shift="sub" font-size="68%">lab</tspan>(<tspan font-style="italic">a</tspan>; <tspan font-style="italic">T</tspan>)</text>
+<text x="1012" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Background survival</text>
+<text x="1012" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">by age</text>
+<text x="1012" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Miazgowicz et al. 2020</text>
+<text x="1012" y="501" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">same females</text>
+<text x="1012" y="519" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">as <tspan font-style="italic">b</tspan></text>
+<rect x="1192" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<path d="M1192 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#e9f2fc" stroke="none"/>
+<line x1="1192" y1="406" x2="1372" y2="406" stroke="#257de0" stroke-width="1"/>
+<text x="1282.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">D</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">J</tspan></tspan>(<tspan font-style="italic">T</tspan>)</text>
+<text x="1204" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Days from first</text>
+<text x="1204" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">instar to adult</text>
+<text x="1204" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Paaijmans et al. 2013</text>
+<text x="1204" y="501" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">same larvae</text>
+<text x="1204" y="519" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">as <tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">LA</tspan></tspan></text>
+<rect x="1384" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<path d="M1384 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#e9f2fc" stroke="none"/>
+<line x1="1384" y1="406" x2="1564" y2="406" stroke="#257de0" stroke-width="1"/>
+<text x="1474.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="68%">1</tspan>(<tspan font-style="italic">T</tspan>), <tspan font-style="italic">τ</tspan>(<tspan font-style="italic">T</tspan>)</text>
+<text x="1396" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Age at first batch;</text>
+<text x="1396" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">days between batches</text>
+<text x="1396" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Mahmood &amp; Reisen</text>
+<text x="1396" y="501" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">1981</text>
+<text x="1396" y="520" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">insectary, 18–28 °C</text>
+<rect x="40" y="608" width="26" height="18" rx="4" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="76" y="622" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#191919" text-anchor="start" font-weight="normal">Lab study</text>
+<rect x="183.8" y="608" width="26" height="18" rx="4" fill="#fdeee6" stroke="#f47230" stroke-width="2"/>
+<text x="219.8" y="622" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#191919" text-anchor="start" font-weight="normal">Field study</text>
+<rect x="344.0" y="608" width="26" height="18" rx="4" fill="#f2f2f2" stroke="#9c9c9c" stroke-width="2"/>
+<text x="380.0" y="622" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#191919" text-anchor="start" font-weight="normal">Not measured: fixed or inferred</text>
+<text x="678.2" y="622" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#666666" text-anchor="start" font-weight="normal">(<tspan font-style="italic">T</tspan>): depends on the month's mean air temperature</text>
+</svg>
