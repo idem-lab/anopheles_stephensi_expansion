@@ -102,6 +102,17 @@ Claude posts with a maintainer's GitHub account, so its text would otherwise loo
 - This applies only to text Claude writes. Never add it to a maintainer's own text.
 - Commits are labelled with the `Co-Authored-By` trailer instead.
 
+### Maths on GitHub
+
+GitHub renders maths with MathJax in issues, PRs, comments and `.md` files, including `README.md`. Inline `$...$` passes through markdown first. Display blocks (```` ```math ````) are passed through unchanged. Checked with GitHub's markdown API and on a live issue (11 Dec 2026).
+
+- **A backslash before punctuation is dropped in inline maths.** Markdown reads `\,` `\;` `\!` `\{` `\}` `\\` `\|` as escapes. So `$s_J^{\,g}$` renders as $s_J^{,g}$, and `$\{x\}$` loses its braces. A backslash before letters (`\lambda`, `\mathrm`) is safe.
+  - In inline maths, leave thin spaces out, or use the backtick form $`...`$, which passes its contents through unchanged.
+  - Put anything that needs `\,`, `\{`, `\\` or alignment in a ```` ```math ```` block.
+- **No space just inside the dollars.** `$ x $` is not rendered as maths.
+- **A `|` inside inline maths splits a table cell.** In tables, write `\mid` or `\lvert x \rvert`.
+- **Check before posting.** Render the text with `gh api -X POST /markdown -f mode=gfm -F text=@file.md`. The text inside each `<math-renderer>` element is what MathJax receives.
+
 ### `notes.md`: findings we chose not to address
 
 - `notes.md` (repo root) is separate from the issues. It records findings and problems we came across but decided not to address. Anything we intend to do goes in an issue instead.

@@ -136,7 +136,7 @@ T_g = \frac{\ln R}{r}, \qquad g_{c,m} = \frac{d_m}{T_g} \qquad\qquad (5)
 
 so that $e^{r d_m} = R^{g}$. $g$ is about 0.54, 1.13, 1.72, 2.2, 2.4 and 2.1 at 16, 20, 24, 28, 32 and 36 °C, and barely depends on $s_J$. (When $R = 1$, $T_g$ is the limit, the mean age of mothers at laying.) $g$ converts quantities defined per generation to the month (see [Step length](#step-length)).
 
-**Computing $f$ for any $s_J$.** $f \approx s_J^{\,g} f_1$, where $f_1$ is $f$ at $s_J = 1$: within 2.5% at 16–32 °C for $s_J$ from 0.1 to 1. So $f$ is not $s_J$ times a fixed shape. The pipeline saves $f_1$, $g$, $R$, and the growth draw's $p_1$ and $\theta$ (15) for each pixel and month, and the simulator computes $f$ for each value of $s_J$. $p_1$ and $\theta$ do not depend on $s_J$.
+**Computing $f$ for any $s_J$.** $f \approx s_J^{g} f_1$, where $f_1$ is $f$ at $s_J = 1$: within 2.5% at 16–32 °C for $s_J$ from 0.1 to 1. So $f$ is not $s_J$ times a fixed shape. The pipeline saves $f_1$, $g$, $R$, and the growth draw's $p_1$ and $\theta$ (15) for each pixel and month, and the simulator computes $f$ for each value of $s_J$. $p_1$ and $\theta$ do not depend on $s_J$.
 
 **Patch value.** The effective growth of patch $k$ in month $t$ is the habitat-weighted mean of $f$ over the patch's pixels, for the month of that step:
 
@@ -288,7 +288,7 @@ Each mated female either contributes nothing to the next census or contributes a
 $\bar F^{+}_{k,t}$ is the number of mated females that contribute, and $J_{k,t}$ the adults at the next census in patch $k$, before density dependence. With no contributing females, $J_{k,t} = 0$. The mean is unchanged: $E[J_{k,t}] = \lambda_{k,t} \bar F_{k,t}$. Females take the values of the patch they dispersed to. In the sister model this step draws a brood of juveniles with a fixed dispersion; here $J$ counts adults, and $\lambda$, $p_1$ and $\theta$ change from month to month.
 
 **Where the noise comes from** ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18#issuecomment-7608899159)). $\lambda$ is the deterministic part: $p_{\mathrm{lay}}$ and $\omega_0$ are already in its mean, and the draw only makes their randomness explicit. Most of the variance of the real process is a zero that can be named. At 18–34 °C, 0.75–0.79 of new females leave no daughters, almost all because they die before their first batch (0.51–0.57) or never lay (0.18–0.27). That zero is drawn explicitly, and the negative binomial carries the rest.
-- **$p_1 = p_{\mathrm{lay}} \, \omega_0$** is 0.19–0.25 at 16–36 °C.
+- **$p_1 = p_{\mathrm{lay}} \omega_0$** is 0.19–0.25 at 16–36 °C.
 - **$\theta$ is the spread among females that contribute, over one generation:** how many batches a female lives to lay, the eggs in each batch and which eggs become adult daughters. It is $m^2 / (v - m)$, from the mean $m$ and variance $v$ of her daughters: 1.6–2.5 at 16–36 °C.
 - **Both come from temperature alone.** Neither depends on $s_J$: thinning the eggs by survival leaves $\theta$ unchanged. Nothing is fitted to a target, so months with $R \le 1$ need no special case.
 - **What the draw leaves out:** within the same month, her daughters' own chance of dying or never laying. It is in the mean but not in the spread, because $p_1$ and $\theta$ describe one generation. So lines die out slightly too rarely at low $s_J$. A single founder dies out with chance 0.76–0.78, against 0.80–0.84 from the life table, at 24–32 °C with $s_J = 0.2$. At $s_J = 1$ the two are within about 0.01.
@@ -458,7 +458,7 @@ Statuses marked "open" are still to be decided.
 | $\tilde F^{\mathrm{jump}}_{\ell v,t}$ | Carried mated females going from $\ell$ to destination $v$ (12) | count | $\ell$, $v$, $t$ | simulated |
 | $\tilde F^{\mathrm{jump}}_{\ell v k,t}$ | Of those, the ones landing in patch $k$ of $v$ (13) | count | $\ell$, $v$, $k$, $t$ | simulated |
 | $\bar F_{k,t}$ | Mated females in $k$ after dispersal (14) | count | $k$, $t$ | simulated |
-| $p_{1,k,t}$ | Chance that a mated female contributes to the next census: she lays at all and survives to her first batch, $p_{\mathrm{lay}} \, \omega_0$ (15) | 0 to 1; about 0.19 to 0.25 | $k$, $t$ | derived from the life table |
+| $p_{1,k,t}$ | Chance that a mated female contributes to the next census: she lays at all and survives to her first batch, $p_{\mathrm{lay}} \omega_0$ (15) | 0 to 1; about 0.19 to 0.25 | $k$, $t$ | derived from the life table |
 | $\bar F^{+}_{k,t}$ | Mated females in $k$ that contribute (15) | count | $k$, $t$ | simulated |
 | $\theta_{k,t}$ | Size of the growth draw per contributing female: the spread among females that lay, over one generation (15) | > 0; about 1.6 to 2.5 | $k$, $t$ | derived from the life table |
 | $J_{k,t}$ | Adults at the next census in $k$, both sexes, before density dependence (15) | count | $k$, $t$ | simulated |
