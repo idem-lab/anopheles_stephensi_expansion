@@ -59,7 +59,7 @@ cards = [
     ("none", f'{I("σ")} = 0.5', ["Share of offspring", "that are male"], "Fixed", ["equal sex ratio"]),
     ("none", f'{I("s")}{SUB(I("J"))}', ["Juvenile field survival", "factor, incl. egg hatch"], "Inferred", ["from detection data,", "prior on (0, 1]"]),
     ("lab", f'{I("p")}{SUB(I("LA"))}({I("T")})', ["Survival from first", "instar to adult"], "Paaijmans et al. 2013", ["larvae reared at", "16–36 °C"]),
-    ("lab", f'{I("b")}({I("T")})', ["Eggs per batch: share", "that lay × mean batch"], "Miazgowicz et al. 2020", ["390 single females,", "16–36 °C"]),
+    ("lab", f'{I("b")}({I("T")})', ["Mean eggs per batch", "of females that lay"], "Miazgowicz et al. 2020", ["390 single females,", "16–36 °C"]),
     ("field", f'{I("S")} = 0.31', ["Survival per", "egg-laying cycle"], "Reisen et al. 1986", ["age-graded wild", "females, Punjab"]),
     ("lab", f'{I("ω")}{SUB("lab")}({I("a")}; {I("T")})', ["Background survival", "by age"], "Miazgowicz et al. 2020", ["same females", f'as {I("b")}']),
     ("lab", f'{I("D")}{SUB(I("J"))}({I("T")})', ["Days from first", "instar to adult"], "Paaijmans et al. 2013", ["same larvae", f'as {I("p")}{SUB(I("LA"))}']),

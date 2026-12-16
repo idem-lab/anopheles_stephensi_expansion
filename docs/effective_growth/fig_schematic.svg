@@ -77,8 +77,8 @@
 <path d="M616 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#e9f2fc" stroke="none"/>
 <line x1="616" y1="406" x2="796" y2="406" stroke="#257de0" stroke-width="1"/>
 <text x="706.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">b</tspan>(<tspan font-style="italic">T</tspan>)</text>
-<text x="628" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Eggs per batch: share</text>
-<text x="628" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">that lay × mean batch</text>
+<text x="628" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Mean eggs per batch</text>
+<text x="628" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">of females that lay</text>
 <text x="628" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Miazgowicz et al. 2020</text>
 <text x="628" y="501" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">390 single females,</text>
 <text x="628" y="519" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">16–36 °C</text>

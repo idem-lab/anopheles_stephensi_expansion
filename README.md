@@ -103,7 +103,7 @@ Effective growth comes from a life table for *An. stephensi*, evaluated at each 
 \omega_k(T) = S^{\,k+1} \, \omega_{\mathrm{lab}}(a_1 + k\tau; \ T) \qquad\qquad (2)
 ```
 
-- **$S = 0.31$ is the field survival per egg-laying cycle,** from the parity data of Reisen et al. 1986. Most field deaths come on the trips each cycle needs: host-seeking and feeding, then finding water and laying. The first cycle counts once, however long $a_1$ is.
+- **$S = 0.31$ is the field survival per egg-laying cycle,** from the parity data of Reisen et al. 1986. Most field deaths come on the trips each cycle needs: host-seeking and feeding, then finding water and laying. The first cycle counts once, however long $a_1$ is. Females that never lay, including those that never mate, stay nulliparous, so $S$ also counts failure to lay ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)). The lab share of females that never laid is not applied on top.
 - **$\omega_{\mathrm{lab}}(a; T)$ is the background survival:** the lab survival to age $a$ (Miazgowicz et al. 2020), applied on every day alive.
 
 **Net reproductive number.** The number of adult daughters per newly emerged female over her life, without density dependence, is
@@ -113,7 +113,7 @@ R(T) = (1 - \sigma) \, s_J \, p_{LA}(T) \, b(T) \sum_{k \ge 0} \omega_k(T) \qqua
 ```
 
 - **$\sigma$** is the share of offspring that are male (17).
-- **$b(T)$ is the batch size:** eggs per batch per female, with females that never lay counted as zero. It is the share of females that lay, $p_{\mathrm{lay}}(T)$, times the mean batch, both from the Miazgowicz et al. 2020 records. The share that lays includes females that never mated, so average mating failure is counted here.
+- **$b(T)$ is the batch size:** the mean number of eggs per batch of a female that lays, from the Miazgowicz et al. 2020 records. Females that never lay, and so average mating failure, are counted in $S$ (2), not here.
 - **$p_{LA}(T) = \mathrm{DAS}(T)^{1/\mathrm{MDR}(T)}$ is the lab survival through the juvenile stages,** and $D_J = 1/\mathrm{MDR}(T)$ is their duration in days. DAS (daily aquatic survival) is the daily probability that an aquatic stage survives. MDR (mosquito development rate) is the rate of development from egg to adult, per day. The life-history code calls $p_{LA}$ PEA.
 - **$s_J$ is the juvenile field survival factor,** in $(0, 1]$: the egg hatch rate times the field shortfall in juvenile survival relative to the lab. It is inferred. It takes the place of the free scale $\psi$ of earlier versions.
 
@@ -134,9 +134,9 @@ $d_m$ is the number of days in month $m$. $f_{c,m}$ is the expected number of ad
 T_g = \frac{\ln R}{r}, \qquad g_{c,m} = \frac{d_m}{T_g} \qquad\qquad (5)
 ```
 
-so that $e^{r d_m} = R^{g}$. $g$ is about 0.54, 1.13, 1.72, 2.2, 2.4 and 2.1 at 16, 20, 24, 28, 32 and 36 °C, and barely depends on $s_J$. (When $R = 1$, $T_g$ is the limit, the mean age of mothers at laying.) $g$ converts quantities defined per generation to the month (see [Step length](#step-length)).
+so that $e^{r d_m} = R^{g}$. $g$ is about 0.54, 1.13, 1.73, 2.2, 2.4 and 2.1 at 16, 20, 24, 28, 32 and 36 °C, and barely depends on $s_J$. (When $R = 1$, $T_g$ is the limit, the mean age of mothers at laying.) $g$ converts quantities defined per generation to the month (see [Step length](#step-length)).
 
-**Computing $f$ for any $s_J$.** $f \approx s_J^{g} f_1$, where $f_1$ is $f$ at $s_J = 1$: within 2.5% at 16–32 °C for $s_J$ from 0.1 to 1. So $f$ is not $s_J$ times a fixed shape. The pipeline saves $f_1$, $g$, $R$, and the growth draw's $p_1$ and $\theta$ (15) for each pixel and month, and the simulator computes $f$ for each value of $s_J$. $p_1$ and $\theta$ do not depend on $s_J$.
+**Computing $f$ for any $s_J$.** $f \approx s_J^{g} f_1$, where $f_1$ is $f$ at $s_J = 1$: within 3% at 16–32 °C for $s_J$ from 0.1 to 1. So $f$ is not $s_J$ times a fixed shape. The pipeline saves $f_1$, $g$, $R$, and the growth draw's $p_1$ and $\theta$ (15) for each pixel and month, and the simulator computes $f$ for each value of $s_J$. $p_1$ and $\theta$ do not depend on $s_J$.
 
 **Patch value.** The effective growth of patch $k$ in month $t$ is the habitat-weighted mean of $f$ over the patch's pixels, for the month of that step:
 
@@ -237,7 +237,7 @@ A female in patch $k$ is mated if the patch has at least one male, so the number
 \tilde F_{k,t} = F_{k,t} \, [M_{k,t} > 0] \qquad\qquad (9)
 ```
 
-- **Average mating failure is already in $\lambda$,** through the share of females that lay, $p_{\mathrm{lay}}$ (3). This step adds only what depends on the patch: a patch with no males, which happens in small populations.
+- **Average mating failure is already in $\lambda$,** through $S$ (2): field females that never mate stay nulliparous, so the parity data count them. This step adds only what depends on the patch: a patch with no males, which happens in small populations.
 - **It is the sister model's mating step in the limit $\beta \to \infty$.** There, a female is mated with probability $1 - \exp(-\beta M/F)$, where $\beta$ is the mating efficiency. The limit assumes that one male can mate every female in his patch, and $\beta$ no longer needs a value.
 - **It is applied once a month,** from the sex ratio at the start of the month. That is right on average, because offspring sex is assigned afresh each generation. It misses chance shortages of males in later generations within the month, in very small lineages ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18#issuecomment-7573638973)).
 
@@ -279,7 +279,7 @@ $\gamma^A_0$, $\gamma^A_{\mathrm{creep}}$ and $\gamma^A_{\mathrm{jump}}$ are Dir
 
 #### Growth draw
 
-Each mated female either contributes nothing to the next census or contributes a random number of adults, of both sexes, before density dependence. She contributes with probability $p_1$: the chance that she lays at all, $p_{\mathrm{lay}}$, and survives to her first batch, $\omega_0$ (2). Given how many contribute, their total is negative binomial:
+Each mated female either contributes nothing to the next census or contributes a random number of adults, of both sexes, before density dependence. She contributes with probability $p_1 = \omega_0$ (2), the chance that she survives to lay her first batch. $S$ counts females that never lay, so $p_1$ counts them too. Given how many contribute, their total is negative binomial:
 
 ```math
 \bar F^{+}_{k,t} \sim \mathrm{Binomial}\left(\bar F_{k,t}, \ p_{1,k,t}\right), \qquad J_{k,t} \sim \mathrm{NegBin}\left(\text{mean} = \frac{\lambda_{k,t}}{p_{1,k,t}} \, \bar F^{+}_{k,t}, \ \text{size} = \theta_{k,t} \, \bar F^{+}_{k,t}\right) \qquad\qquad (15)
@@ -287,11 +287,11 @@ Each mated female either contributes nothing to the next census or contributes a
 
 $`\bar F^{+}_{k,t}`$ is the number of mated females that contribute, and $J_{k,t}$ the adults at the next census in patch $k$, before density dependence. With no contributing females, $J_{k,t} = 0$. The mean is unchanged: $E[J_{k,t}] = \lambda_{k,t} \bar F_{k,t}$. Females take the values of the patch they dispersed to. In the sister model this step draws a brood of juveniles with a fixed dispersion; here $J$ counts adults, and $\lambda$, $p_1$ and $\theta$ change from month to month.
 
-**Where the noise comes from** ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18#issuecomment-7608899159)). $\lambda$ is the deterministic part: $p_{\mathrm{lay}}$ and $\omega_0$ are already in its mean, and the draw only makes their randomness explicit. Most of the variance of the real process is a zero that can be named. At 18–34 °C, 0.75–0.79 of new females leave no daughters, almost all because they die before their first batch (0.51–0.57) or never lay (0.18–0.27). That zero is drawn explicitly, and the negative binomial carries the rest.
-- **$p_1 = p_{\mathrm{lay}} \omega_0$** is 0.19–0.25 at 16–36 °C.
+**Where the noise comes from** ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18#issuecomment-7608899159)). $\lambda$ is the deterministic part: $\omega_0$ is already in its mean, and the draw only makes its randomness explicit. Most of the variance of the real process is a zero that can be named. At 18–34 °C with $s_J = 0.2$, 0.70–0.74 of new females leave no daughters, almost all (0.70–0.71) because they do not survive to lay their first batch, never laying included. That zero is drawn explicitly, and the negative binomial carries the rest.
+- **$p_1 = \omega_0$** is 0.24–0.30 at 16–36 °C, and 0.29–0.30 at 18–34 °C.
 - **$\theta$ is the spread among females that contribute, over one generation:** how many batches a female lives to lay, the eggs in each batch and which eggs become adult daughters. It is $m^2 / (v - m)$, from the mean $m$ and variance $v$ of her daughters: 1.6–2.5 at 16–36 °C.
 - **Both come from temperature alone.** Neither depends on $s_J$: thinning the eggs by survival leaves $\theta$ unchanged. Nothing is fitted to a target, so months with $R \le 1$ need no special case.
-- **What the draw leaves out:** within the same month, her daughters' own chance of dying or never laying. It is in the mean but not in the spread, because $p_1$ and $\theta$ describe one generation. So lines die out slightly too rarely at low $s_J$. A single founder dies out with chance 0.76–0.78, against 0.80–0.84 from the life table, at 24–32 °C with $s_J = 0.2$. At $s_J = 1$ the two are within about 0.01.
+- **What the draw leaves out:** within the same month, her daughters' own chance of dying or never laying. It is in the mean but not in the spread, because $p_1$ and $\theta$ describe one generation. So lines die out slightly too rarely at low $s_J$. A single founder dies out with chance 0.70–0.71, against 0.74–0.75 from the life table, at 24–32 °C with $s_J = 0.2$. At $s_J = 1$ the two are within about 0.01.
 
 #### Density dependence
 
@@ -304,7 +304,7 @@ Density dependence comes from larvae competing for larval habitat. The model doe
 $\hat N_{k,t}$ is the number of adults at the next census, before sex assignment. The share of $J_{k,t}$ that is kept falls as $J_{k,t}$ grows. The expected number kept, $J_{k,t} / (1 + \alpha_{k,t} J_{k,t})$, rises with $J_{k,t}$ but never exceeds $1 / \alpha_{k,t}$. The density-dependence coefficient $\kappa$, defined per generation, is inferred. It is divided by the patch's larval habitat $L_k$ because that is the habitat larvae compete for: density dependence is weaker where there is more habitat, so, other things being equal, patches with more habitat hold more mosquitoes.
 
 **Conversion to the month.** $\kappa / L_k$ is the strength of density dependence in one generation. A month holds several generations, each with its own density dependence, and Beverton–Holt steps compose exactly into one Beverton–Holt step. So the month's strength is the generation's times $(1 - 1/\Lambda_{k,t})/(1 - 1/R_{k,t})$, where $\Lambda_{k,t}$ is the monthly growth factor (18) and $R_{k,t}$ the patch's net reproductive number (3).
-- **Size of the factor:** 1.03–1.09 at 20–32 °C when $s_J = 1$, 1.11–2.18 when $s_J = 0.1$, and 0.25–0.51 at 16 °C. It tends to $g$ as $R$ tends to 1.
+- **Size of the factor:** 1.02–1.07 at 20–32 °C when $s_J = 1$, 1.10–1.86 when $s_J = 0.1$, and 0.27–0.54 at 16 °C. It tends to $g$ as $R$ tends to 1.
 - **The equilibrium is the generation model's.** In constant conditions, without dispersal or noise, a patch settles at $(1 - \sigma)(1 - 1/R_{k,t}) L_k / \kappa$ mated females, whatever the step length.
 
 #### Sex assignment
@@ -417,11 +417,10 @@ Statuses marked "open" are still to be decided.
 | MDR, DAS | Life-history functions fitted to lab data (see [Glossary](#glossary)) | see Glossary | functions of $T$ | fixed plug-in |
 | $a_1(T)$ | Age at the first egg batch, from emergence | days | $T$ | fixed plug-in |
 | $\tau(T)$ | Days between later batches | days, ≥ 2 | $T$ | fixed plug-in |
-| $S$ | Field survival per egg-laying cycle (2) | 0.31 | — | fixed plug-in |
+| $S$ | Field survival per egg-laying cycle, failure to lay included (2) | 0.31 | — | fixed plug-in |
 | $\omega_{\mathrm{lab}}(a; T)$ | Background survival: lab survival to age $a$ (2) | 0 to 1 | $a$, $T$ | fixed plug-in |
 | $\omega_k(T)$ | Survival to the $k$-th batch (2) | 0 to 1 | $k$, $T$ | derived |
-| $b(T)$ | Batch size: eggs per batch per female, never-layers counted as zero (3) | eggs, ≥ 0 | $T$ | fixed plug-in |
-| $p_{\mathrm{lay}}(T)$ | Share of females that ever lay; females that never mate count as not laying (3), (15) | 0 to 1 | $T$ | fixed plug-in |
+| $b(T)$ | Batch size: mean eggs per batch of a female that lays (3) | eggs, > 0 | $T$ | fixed plug-in |
 | $p_{LA}(T)$, $D_J(T)$ | Lab survival through the juvenile stages, $\mathrm{DAS}^{1/\mathrm{MDR}}$, and their duration, $1/\mathrm{MDR}$ (3) | 0 to 1; days | $T$ | derived |
 | $s_J$ | Juvenile field survival factor: egg hatch times the field shortfall in juvenile survival (3) | 0 to 1 | — | inferred |
 | $R$ | Net reproductive number: adult daughters per newly emerged female over her life, without density dependence (3) | ≥ 0 | $c$, $m$; $k$, $t$ for a patch | derived |
@@ -458,7 +457,7 @@ Statuses marked "open" are still to be decided.
 | $\tilde F^{\mathrm{jump}}_{\ell v,t}$ | Carried mated females going from $\ell$ to destination $v$ (12) | count | $\ell$, $v$, $t$ | simulated |
 | $\tilde F^{\mathrm{jump}}_{\ell v k,t}$ | Of those, the ones landing in patch $k$ of $v$ (13) | count | $\ell$, $v$, $k$, $t$ | simulated |
 | $\bar F_{k,t}$ | Mated females in $k$ after dispersal (14) | count | $k$, $t$ | simulated |
-| $p_{1,k,t}$ | Chance that a mated female contributes to the next census: she lays at all and survives to her first batch, $p_{\mathrm{lay}} \omega_0$ (15) | 0 to 1; about 0.19 to 0.25 | $k$, $t$ | derived from the life table |
+| $p_{1,k,t}$ | Chance that a mated female contributes to the next census: she survives to lay her first batch, $\omega_0$ (15) | 0 to 1; about 0.24 to 0.30 | $k$, $t$ | derived from the life table |
 | $\bar F^{+}_{k,t}$ | Mated females in $k$ that contribute (15) | count | $k$, $t$ | simulated |
 | $\theta_{k,t}$ | Size of the growth draw per contributing female: the spread among females that lay, over one generation (15) | > 0; about 1.6 to 2.5 | $k$, $t$ | derived from the life table |
 | $J_{k,t}$ | Adults at the next census in $k$, both sexes, before density dependence (15) | count | $k$, $t$ | simulated |
@@ -512,14 +511,14 @@ Statuses marked "open" are still to be decided.
 The whole model description is provisional. These points are still open.
 
 **Climate and growth** (see [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18))
-1. **Hot months are still close to lethal.** With $s_J = 1$, the monthly growth factor $e^{30.4 r}$ is 0.89 at 16 °C and 0.13 at 36 °C, against 96 at 24 °C and 369 at 28 °C. Cold months are damped rather than lethal, because their generations are long, but one very hot month can remove most of a patch's population. The model has no diapause or aestivation. Is that acceptable?
+1. **Hot months are still close to lethal.** With $s_J = 1$, the monthly growth factor $e^{30.4 r}$ is 1.0 at 16 °C and 0.30 at 36 °C, against 136 at 24 °C and 604 at 28 °C. Cold months are damped rather than lethal, because their generations are long, but one very hot month can remove most of a patch's population. The model has no diapause or aestivation. Is that acceptable?
 2. **A prior for $s_J$** on $(0, 1]$. It includes egg hatch, and no *An. stephensi* field estimate exists.
 3. **The age at the first batch, $a_1(T)$,** rests on two temperatures in one insectary study, and it sets the generation time. More sources are being sought.
 4. **Fixed curves ignore their own uncertainty.** Only the posterior-mean life-history curves are saved ([#4](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/4)).
 5. **Are the current lab fits good enough?** Another search for recent lab studies is planned before relying on them (see "Basis for $\lambda$" under [Seasonal effective growth](#seasonal-effective-growth)).
 6. **Monthly mean or hourly temperature.** Should $f_{c,m}$ use the monthly mean air temperature, or average over the hours of the month? This is tested in [#7](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/7).
 7. **Patch values of $R$, $g$, $p_1$ and $\theta$.** How to aggregate them from pixels to patches. Also whether to smooth $\theta$, which now steps where the nearest lab temperature changes (between 22 and 23, 26 and 27, 30 and 31, and 34 and 35 °C).
-8. **Detection weights with the new $f$** (20). $f$ is a monthly growth factor that compounds over generations, and it depends on $s_J$, so it varies much more between pixels than abundance does. At $s_J = 1$ it is about 6 times higher at 24 °C than at 20 °C. The equilibrium abundance under (16) is proportional to $L_k (1 - 1/R_{k,t})$ instead, which differs by only 2% between those temperatures. Should the weights use something closer to abundance?
+8. **Detection weights with the new $f$** (20). $f$ is a monthly growth factor that compounds over generations, and it depends on $s_J$, so it varies much more between pixels than abundance does. At $s_J = 1$ it is about 7 times higher at 24 °C than at 20 °C. The equilibrium abundance under (16) is proportional to $L_k (1 - 1/R_{k,t})$ instead, which differs by only 2% between those temperatures. Should the weights use something closer to abundance?
 
 **Dispersal** (see [#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9))
 
@@ -547,4 +546,5 @@ The whole model description is provisional. These points are still open.
 - **Monthly steps,** with quantities defined per generation converted to the month ([Step length](#step-length)).
 - **The noise in the growth draw comes from survival and laying** (15). $p_1$ and $\theta$ come from the life table; nothing is fixed, inferred or fitted to a target.
 - **Mating needs only one male in the patch;** average mating failure is in $f$ (9).
+- **Failure to lay is counted in $S$,** not as a separate lab share (2), (3). Field females that never lay stay nulliparous, so the parity data behind $S$ already count them ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)).
 - **No juvenile dispersal;** the adult jump rate absorbs carriage of all stages ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).
