@@ -13,6 +13,26 @@ Add the newest entry at the top, in this format:
 
 ---
 
+## 2026-12-17: climate adaptation is not modelled
+- **Where:** the temperature-dependent life-history curves behind effective growth $f$ (`docs/effective_growth/life_table_functions.R`, fitted in `R/estimate_lifehistory_parameters.R`). They are fixed in space and time.
+- **Finding:** no study yet shows *An. stephensi* in Africa adapting to climate.
+  - **Genomics:**
+    - Environmental association in Ethiopia was no better than chance, and drift from repeated founder events dominates (Samake et al. 2023, [doi:10.1111/mec.17136](https://doi.org/10.1111/mec.17136)).
+    - The clear selective sweeps are at insecticide-resistance genes, brought in from Asia, and the populations are strongly bottlenecked (Dennis et al. 2025, bioRxiv, [doi:10.1101/2025.03.24.644828](https://doi.org/10.1101/2025.03.24.644828)).
+    - Sweeps in Ethiopia and Yemen were not tested against climate ([doi:10.1186/s12864-026-13079-x](https://doi.org/10.1186/s12864-026-13079-x)).
+  - **Phenotype:**
+    - First-generation offspring of mosquitoes from Hawassa, Ethiopia, survived and developed better at 19–34 °C than pooled lab-colony data, which include the Paaijmans 2013 data behind our DAS fit.
+    - The authors say this does not show genetic adaptation: colony history, protocol, humidity or maternal effects could explain it (bioRxiv 2026, [doi:10.64898/2026.07.21.739549](https://doi.org/10.64898/2026.07.21.739549)).
+  - **Lab:** a variant of the clock gene *timeless* rose to high frequency after 3 years of rearing at high temperature (Wang et al. 2026, [doi:10.1016/j.cell.2026.10.049](https://doi.org/10.1016/j.cell.2026.10.049); only the abstract was read). This is selection in a colony, not evidence from the field.
+- **Why not addressed:** climate adaptation is out of scope for this work. The model uses one fixed set of life-history curves.
+  - **The *Aedes* evidence does not translate to *An. stephensi*:**
+    - **A different trait.** The best field case, *Ae. albopictus* in the US, is the evolution of the diapause program under winter selection (Urbanski et al. 2012, [doi:10.1086/664709](https://doi.org/10.1086/664709); Batz et al. 2020, [doi:10.1111/evo.14029](https://doi.org/10.1111/evo.14029)). We have no evidence of a comparable trait under selection in *An. stephensi*.
+    - **A different starting population.** The lab result, higher heat tolerance in *Ae. aegypti* after 10 generations at 31 vs 27 °C, started from one field-derived population (Dennington et al. 2024, [doi:10.1111/gcb.17041](https://doi.org/10.1111/gcb.17041)). African *An. stephensi* went through founder events and strong bottlenecks (above), which may have left less variation to select on.
+    - **Not consistent even within *Aedes*.** *Ae. aegypti* spreading into temperate Argentina did not differ from subtropical populations in survival or development time at 14, 18.5 or 24 °C (De Majo et al. 2021, [doi:10.1093/jme/tjab017](https://doi.org/10.1093/jme/tjab017)).
+    - **No rates.** In 2021 there were no heritability estimates for thermal tolerance in any mosquito (Couper et al. 2021, [doi:10.7554/eLife.69630](https://doi.org/10.7554/eLife.69630)), and we found none for *An. stephensi*.
+  - **What would make it worth revisiting:** common-garden or selection data showing heritable thermal differences in African *An. stephensi*.
+  - **One lever, not two.** If hot months then need to be made milder, a fixed shift in the upper thermal limit would do the same job as microclimate buffering (#6, #7). Detection data cannot tell the two apart, so a single lever should cover both. Don't add a trait that evolves during a run.
+
 ## 2026-12-07: adult survival GAM coefficients are not unique
 - **Where:** `adult_mortality_model` in `R/estimate_lifehistory_parameters.R`, saved as `model` in `data/life_history_params/dehydrated/ds_temp_humid.RDS`.
 - **Finding:** `mgcv::gam.check()` reports model rank 22 of 23. Each study has a single species, so `species` is confounded with `study`, and the species intercept is not separately identified. A refit with mgcv 1.9-4 on Windows (#4) gives coefficients that differ from the saved model by up to 0.89. Its fitted values and predictions, which are all that `ds_temp_humid()` uses, agree to about 1e-13.

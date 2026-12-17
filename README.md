@@ -149,6 +149,17 @@ Through (15) and (16), $\lambda_{k,t}$ is the expected number of adults at the n
 **Where $f$ comes from.**
 - **The life table** is fitted to the Miazgowicz et al. 2020 records of 390 females followed daily at constant temperatures of 16–36 °C. DAS and MDR are the fits in `R/estimate_lifehistory_parameters.R`, saved in `data/life_history_params/dehydrated/` and used at fixed values. They are being checked in [#4](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/4).
 - **$f$ itself** is computed from TerraClimate air temperature with the R package [mosmicrosim](https://github.com/goldingn/mosmicrosim) ([#6](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/6)).
+- **Months outside 16–36 °C.** The life table covers only the lab range. For now, a month whose mean air temperature falls outside it is evaluated at the nearer edge, 16 or 36 °C, at both ends alike. The traits beyond the edges are probably worse, so this choice favours the mosquito.
+  - **What a clamped month does:**
+    - at 16 °C it is mild: $\Lambda$ is 1.01 at $s_J = 1$ and 0.43 at $s_J = 0.2$;
+    - at 36 °C it is severe: 0.30 and 0.010.
+  - **Future option: no recruitment below 15 °C.** It is backed by a paper: Paaijmans et al. 2013 ([doi:10.1111/gcb.12240](https://doi.org/10.1111/gcb.12240)), the study behind the *An. stephensi* DAS fit.
+    - They reared larvae from the first instar at constant temperatures.
+    - Survival to adult was 0–22% at 16 °C and zero in all six cups at 36 °C.
+    - They estimate that larvae cannot complete development below about 15 °C.
+
+    Under this option, a month below 15 °C adds no new adults. Its growth is only the survival of the adults present, on the 16 °C adult schedule. The same paper puts the upper limit at 36 °C, so applied at both ends the option would also stop recruitment above 36 °C. Under open-air temperatures, that would remove the populations recorded on Sudan's Red Sea coast in 2016–2018 ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
+  - **Where the choice matters.** At the 86 sites with a detection, every month outside the range in 2012–2022 lies within 1.8 °C of an edge, so the choice changes little there ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)). It matters for long cold seasons at the edges of the range.
 
 **Basis for $\lambda$, and a planned check.** Before relying on the current fits, the maintainers plan another search for lab studies published since the last literature search. The reasons are caveats on the current sources:
 - each *An. stephensi* aquatic trait rests on one lab study;
@@ -511,7 +522,7 @@ Statuses marked "open" are still to be decided.
 The whole model description is provisional. These points are still open.
 
 **Climate and growth** (see [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18))
-1. **Hot months are still close to lethal.** With $s_J = 1$, the monthly growth factor $e^{30.4 r}$ is 1.0 at 16 °C and 0.30 at 36 °C, against 136 at 24 °C and 604 at 28 °C. Cold months are damped rather than lethal, because their generations are long, but one very hot month can remove most of a patch's population. The model has no diapause or aestivation. Is that acceptable?
+1. **Hot months are still close to lethal.** With $s_J = 1$, the monthly growth factor $e^{30.4 r}$ is 1.0 at 16 °C and 0.30 at 36 °C, against 136 at 24 °C and 604 at 28 °C. Cold months are damped rather than lethal, because their generations are long, but one very hot month can remove most of a patch's population. Months outside 16–36 °C are clamped to the nearer edge for now, and a recruitment limit at 15 °C is recorded as a future option (see "Months outside 16–36 °C" under [Seasonal effective growth](#seasonal-effective-growth)). The model has no diapause or aestivation. Is that acceptable?
 2. **A prior for $s_J$** on $(0, 1]$. It includes egg hatch, and no *An. stephensi* field estimate exists.
 3. **The age at the first batch, $a_1(T)$,** rests on two temperatures in one insectary study, and it sets the generation time. More sources are being sought.
 4. **Fixed curves ignore their own uncertainty.** Only the posterior-mean life-history curves are saved ([#4](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/4)).
