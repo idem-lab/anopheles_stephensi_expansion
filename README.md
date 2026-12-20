@@ -45,7 +45,7 @@ The model uses three kinds of spatial unit.
 - **Patches,** indexed by $k$ and $\ell$, are the cells of a 50 km grid over Africa, taken from the sister repository. They hold the population dynamics.
   - Patch size is a modelling choice. Smaller patches mean less mixing within each patch, but more computing.
   - 50 km is the baseline. Smaller patches will be explored after the first test runs.
-- **Pixels,** indexed by $c$, are the cells of the grid of TerraClimate, a global dataset of monthly climate: 1/24°, about 4 km at the equator. They hold the environment and the detection points:
+- **Pixels,** indexed by $c$, are the cells of the grid of TerraClimate, a global dataset of monthly climate: 1/30°, about 3.7 km at the equator (the grid of the files on TerraClimate's THREDDS server). They hold the environment and the detection points:
   - the effective growth $f$ (4), which measures how fast each month's climate lets a population grow, is computed on this grid;
   - the larval habitat covariates are aggregated to it;
   - the detection weights (20) share a patch's adults out over its pixels.
@@ -83,7 +83,7 @@ Ages and life stages are not tracked. The adults at the start of a month stand f
 h_c = a_c \exp\left(x_c^\top \zeta\right), \qquad L_k = \sum_{c \in k} h_c \qquad\qquad (1)
 ```
 
-$h_c$ is the larval habitat in pixel $c$. It is the pixel's area, $a_c$, times a log-linear function of habitat covariates, $x_c$, with coefficients $\zeta$. Pixel area is needed because 1/24° pixels shrink towards the poles. The covariates are, as in the legacy model:
+$h_c$ is the larval habitat in pixel $c$. It is the pixel's area, $a_c$, times a log-linear function of habitat covariates, $x_c$, with coefficients $\zeta$. Pixel area is needed because 1/30° pixels shrink towards the poles. The covariates are, as in the legacy model:
 - `built_volume`: built-up volume, from the Global Human Settlement Layer (GHSL);
 - `tcb` and `tcw`: tasselled-cap brightness and wetness (TCB and TCW), satellite indices of surface brightness and moisture derived from imagery of the Moderate Resolution Imaging Spectroradiometer (MODIS).
 
@@ -95,7 +95,7 @@ This habitat definition is the legacy one, chosen as a starting point because it
 
 ### Seasonal effective growth
 
-Effective growth comes from a life table for *An. stephensi*, evaluated at each month's mean air temperature $T$. The work, its sources and its checks are in [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18). Humidity is not in the default; it runs as a sensitivity analysis.
+Effective growth comes from a life table for *An. stephensi*, evaluated at each month's mean air temperature $T$. The work, its sources and its checks are in [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18). Humidity is not in the default; it runs as a sensitivity analysis ([#24](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/24)).
 
 **Egg-laying cycles.** A female lays her first batch of eggs at age $a_1(T)$ after emergence, then one batch every $\tau(T) = \max\left(2, \ 43.4/(T - 8.9)\right)$ days. Both come from Mahmood & Reisen 1981. Her survival to her $k$-th batch ($k = 0$ is the first) is
 
@@ -147,7 +147,7 @@ so that $e^{r d_m} = R^{g}$. $g$ is about 0.54, 1.13, 1.73, 2.2, 2.4 and 2.1 at 
 Through (15) and (16), $\lambda_{k,t}$ is the expected number of adults at the next census per mated female when there is no density dependence. The step-length conversions and the growth draw also need patch values $R_{k,t}$, $g_{k,t}$, $p_{1,k,t}$ and $\theta_{k,t}$. How to aggregate those from pixels is still [open](#open-questions).
 
 **Where $f$ comes from.**
-- **The life table** is fitted to the Miazgowicz et al. 2020 records of 390 females followed daily at constant temperatures of 16–36 °C. DAS and MDR are the fits in `R/estimate_lifehistory_parameters.R`, saved in `data/life_history_params/dehydrated/` and used at fixed values. They are being checked in [#4](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/4).
+- **The life table** is fitted to the Miazgowicz et al. 2020 records of 390 females followed daily at constant temperatures of 16–36 °C. DAS and MDR are the fits in `R/estimate_lifehistory_parameters.R`, saved in `data/life_history_params/dehydrated/` and used at fixed values. [#4](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/4) checked that a refit reproduces the saved *An. stephensi* fits within Monte Carlo error. The saved MDR curve uses draws from one MCMC chain only ([#15](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/15)).
 - **$f$ itself** is computed from TerraClimate air temperature with the R package [mosmicrosim](https://github.com/goldingn/mosmicrosim) ([#6](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/6)).
 - **Months outside 16–36 °C.** The life table covers only the lab range. For now, a month whose mean air temperature falls outside it is evaluated at the nearer edge, 16 or 36 °C, at both ends alike. The traits beyond the edges are probably worse, so this choice favours the mosquito.
   - **What a clamped month does:**
@@ -161,7 +161,7 @@ Through (15) and (16), $\lambda_{k,t}$ is the expected number of adults at the n
     Under this option, a month below 15 °C adds no new adults. Its growth is only the survival of the adults present, on the 16 °C adult schedule. The same paper puts the upper limit at 36 °C, so applied at both ends the option would also stop recruitment above 36 °C. Under open-air temperatures, that would remove the populations recorded on Sudan's Red Sea coast in 2016–2018 ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
   - **Where the choice matters.** At the 86 sites with a detection, every month outside the range in 2012–2022 lies within 1.8 °C of an edge, so the choice changes little there ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)). It matters for long cold seasons at the edges of the range.
 
-**Basis for $\lambda$, and a planned check.** Before relying on the current fits, the maintainers plan another search for lab studies published since the last literature search. The reasons are caveats on the current sources:
+**Basis for $\lambda$, and a planned check.** Before relying on the current fits, the maintainers plan another search for lab studies published since the last literature search ([#23](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/23)). The reasons are caveats on the current sources:
 - each *An. stephensi* aquatic trait rests on one lab study;
 - the adult survival and egg records come from one lab colony, a type form, while invading populations are mostly *mysorensis*;
 - field survival per cycle comes from one field population (Punjab, 1978–80), and the age at the first batch from one insectary study at two temperatures.
@@ -408,7 +408,7 @@ Statuses marked "open" are still to be decided.
 | $y_0$ | First year of the simulation | year | — | fixed plug-in |
 | $G$ | Time steps per year | 12 | — | fixed plug-in |
 | $k$, $\ell$ | Patch: a 50 km grid cell. $\ell$ is the origin in dispersal | — | — | index |
-| $c$ | Pixel: a 1/24° TerraClimate grid cell | — | — | index |
+| $c$ | Pixel: a 1/30° TerraClimate grid cell | — | — | index |
 | $u$, $v$ | Admin-1 unit, or a whole country when it is a destination across a border. $u$ is the origin | — | — | index |
 | $u(\ell)$ | Admin-1 unit containing patch $\ell$ | — | $\ell$ | data input |
 | $i$ | Detection point: a WHO MTM location or a background point | — | — | index |
@@ -514,22 +514,22 @@ Statuses marked "open" are still to be decided.
 | SBI | Simulation-based inference |
 | SDM | Species distribution model |
 | TCB, TCW | Tasselled-cap brightness and wetness (`tcb`, `tcw`): satellite indices of surface brightness and moisture |
-| TerraClimate | A global gridded dataset of monthly climate at 1/24° resolution (a name, not an abbreviation) |
+| TerraClimate | A global gridded dataset of monthly climate at 1/30° resolution (a name, not an abbreviation) |
 | WHO MTM | World Health Organization Malaria Threats Map, the source of the detection records |
 
 ## Open questions
 
 The whole model description is provisional. These points are still open.
 
-**Climate and growth** (see [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18))
-1. **Hot months are still close to lethal.** With $s_J = 1$, the monthly growth factor $e^{30.4 r}$ is 1.0 at 16 °C and 0.30 at 36 °C, against 136 at 24 °C and 604 at 28 °C. Cold months are damped rather than lethal, because their generations are long, but one very hot month can remove most of a patch's population. Months outside 16–36 °C are clamped to the nearer edge for now, and a recruitment limit at 15 °C is recorded as a future option (see "Months outside 16–36 °C" under [Seasonal effective growth](#seasonal-effective-growth)). The model has no diapause or aestivation. Is that acceptable?
-2. **A prior for $s_J$** on $(0, 1]$. It includes egg hatch, and no *An. stephensi* field estimate exists.
-3. **The age at the first batch, $a_1(T)$,** rests on two temperatures in one insectary study, and it sets the generation time. More sources are being sought.
-4. **Fixed curves ignore their own uncertainty.** Only the posterior-mean life-history curves are saved ([#4](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/4)).
-5. **Are the current lab fits good enough?** Another search for recent lab studies is planned before relying on them (see "Basis for $\lambda$" under [Seasonal effective growth](#seasonal-effective-growth)).
+**Climate and growth** (see [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18); a question handed on to another issue names it)
+1. **Hot months are still close to lethal.** With $s_J = 1$, the monthly growth factor $e^{30.4 r}$ is 1.0 at 16 °C and 0.30 at 36 °C, against 136 at 24 °C and 604 at 28 °C. Cold months are damped rather than lethal, because their generations are long, but one very hot month can remove most of a patch's population. Months outside 16–36 °C are clamped to the nearer edge for now, and a recruitment limit at 15 °C is recorded as a future option (see "Months outside 16–36 °C" under [Seasonal effective growth](#seasonal-effective-growth)). The model has no diapause or aestivation. Is that acceptable? To be decided in [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18).
+2. **A prior for $s_J$** on $(0, 1]$. It includes egg hatch, and no *An. stephensi* field estimate exists ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
+3. **The age at the first batch, $a_1(T)$,** rests on two temperatures in one insectary study, and it sets the generation time. More sources are being sought ([#23](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/23)).
+4. **Fixed curves ignore their own uncertainty.** Only the posterior-mean life-history curves are saved ([#16](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/16)), and the saved MDR curve uses draws from one MCMC chain only ([#15](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/15)).
+5. **Are the current lab fits good enough?** Another search for recent lab studies is planned before relying on them (see "Basis for $\lambda$" under [Seasonal effective growth](#seasonal-effective-growth), and [#23](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/23)).
 6. **Monthly mean or hourly temperature.** Should $f_{c,m}$ use the monthly mean air temperature, or average over the hours of the month? This is tested in [#7](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/7).
-7. **Patch values of $R$, $g$, $p_1$ and $\theta$.** How to aggregate them from pixels to patches. Also whether to smooth $\theta$, which now steps where the nearest lab temperature changes (between 22 and 23, 26 and 27, 30 and 31, and 34 and 35 °C).
-8. **Detection weights with the new $f$** (20). $f$ is a monthly growth factor that compounds over generations, and it depends on $s_J$, so it varies much more between pixels than abundance does. At $s_J = 1$ it is about 7 times higher at 24 °C than at 20 °C. The equilibrium abundance under (16) is proportional to $L_k (1 - 1/R_{k,t})$ instead, which differs by only 2% between those temperatures. Should the weights use something closer to abundance?
+7. **Patch values of $R$, $g$, $p_1$ and $\theta$.** How to aggregate them from pixels to patches. Also whether to smooth $\theta$, which now steps where the nearest lab temperature changes (between 22 and 23, 26 and 27, 30 and 31, and 34 and 35 °C). Now in [#25](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/25).
+8. **Detection weights with the new $f$** (20). $f$ is a monthly growth factor that compounds over generations, and it depends on $s_J$, so it varies much more between pixels than abundance does. At $s_J = 1$ it is about 7 times higher at 24 °C than at 20 °C. The equilibrium abundance under (16) is proportional to $L_k (1 - 1/R_{k,t})$ instead, which differs by only 2% between those temperatures. Should the weights use something closer to abundance? Now in [#25](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/25).
 
 **Dispersal** (see [#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9))
 
