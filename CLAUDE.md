@@ -132,7 +132,7 @@ Everything below describes the repo as it is now. It is still accurate, but read
 - This is a collection of standalone R analysis scripts in an RStudio project. It is not a package: there is no DESCRIPTION, renv, test suite, linter or build step. Scripts are meant to be run interactively, top to bottom, and many end with `plot()`/`ggsave()` calls.
 - All paths are relative to the project root, so run scripts with the working directory set there, e.g. `Rscript R/data_preparation.R` or `source("R/data_preparation.R")`. Quote `"R/quick movement model for h3.R"` because the filename contains spaces.
 - `R/functions/` holds the shared helpers. Most scripts source the whole directory (`list.files("R/functions", full.names = TRUE)` then `source`).
-- `R/checks/` holds check scripts that compare the model with data or published values. It is an interim home: the repo has no formal tests yet, and these scripts are not good candidates for tests.
+- `R/checks/` holds check scripts that compare the model or its fits with data, published values or earlier fits. It is an interim home: the repo has no formal tests yet, and these scripts are not good candidates for tests.
 - Some scripts also source `R/bounding_box.R`, which defines the study region (`region_countries()`, `region_shape`, `region_shape_buffer` = region + 1000 km). It downloads country shapes via `geodata::world(path = "~/build")`.
 - The country-list functions (`africa_countries()`, `emro_countries()`, etc.) are duplicated in `bounding_box.R`, `gbif_bg.R`, `vector_seasonality.R` and `functions/micro_functions.R`. Keep the copies in sync if you change them.
 - `data/` (inputs) and `output/` (intermediate and final products) are gitignored apart from placeholder `.gitignore` files. The raw inputs (MAP covariate rasters under `data/MAP_covariates/`, the WHO MTM `.xlsx`, life-history datasets, GBIF downloads) are not in the repo, so the pipeline cannot be rerun from a fresh clone without them.
@@ -144,7 +144,7 @@ Everything below describes the repo as it is now. It is still accurate, but read
    - **Where the fits go:**
      - The saved fits that other scripts load are in `data/life_history_params/dehydrated/`.
      - A refit writes to `output/life_history_params/dehydrated_refit/` by default, together with the JAGS MCMC samples.
-     - `check_lifehistory_refit.R` compares a refit with the saved fits.
+     - `R/checks/check_lifehistory_refit.R` compares a refit with the saved fits.
      - To replace the saved fits, switch `storage_path` at the top of the script.
    - **Seeds:** the refit is seeded (`seed` at the top), and each JAGS chain gets its own seed.
    - **Software:** it needs JAGS 5 for the current CRAN rjags, and `mgcViz` for DHARMa's residual checks.

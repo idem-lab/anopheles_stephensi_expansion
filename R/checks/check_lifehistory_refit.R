@@ -14,7 +14,7 @@
 #     that take them), and reports the largest differences.
 
 # Run from the project root, optionally giving the two folders to compare:
-#   Rscript R/check_lifehistory_refit.R [saved_path] [refit_path]
+#   Rscript R/checks/check_lifehistory_refit.R [saved_path] [refit_path]
 # The tables are printed, and also written as CSVs to refit_path.
 
 library(tidyverse)

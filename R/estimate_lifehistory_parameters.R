@@ -28,7 +28,7 @@ set.seed(seed)
 # Where to save the fitted (dehydrated) functions. Other scripts load the saved
 # fits from "data/life_history_params/dehydrated". Refits go to a separate
 # folder, so they can be checked against the saved fits with
-# R/check_lifehistory_refit.R before replacing them. To overwrite the saved
+# R/checks/check_lifehistory_refit.R before replacing them. To overwrite the saved
 # fits, swap the two lines below.
 storage_path <- "output/life_history_params/dehydrated_refit"
 # storage_path <- "data/life_history_params/dehydrated"
@@ -60,7 +60,7 @@ data_villena <- load_villena_data()
 # al. 2013) start at the first instar, so MDR, DAS and PEA cover first instar to
 # adult and leave out the egg stage (#18)
 # The MCMC samples from these JAGS fits are saved next to the fitted functions,
-# for the convergence checks in R/check_lifehistory_refit.R
+# for the convergence checks in R/checks/check_lifehistory_refit.R
 mdr_temp_As <- fit_mdr_temp(data_villena, species = "An. stephensi",
                             seed = seed,
                             mcmc_samples_file = file.path(storage_path, "mcmc_samples_mdr_temp_As.RDS"))
