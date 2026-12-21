@@ -13,15 +13,27 @@ Add the newest entry at the top, in this format:
 
 ---
 
-## 2026-12-21: shaded microclimate is not modelled
+## 2026-12-21: buffered microclimate is not modelled
 - **Where:** effective growth $f$, evaluated at TerraClimate's monthly mean air temperature, with months outside 16–36 °C clamped to the nearer edge (`README.md`, "Months outside 16–36 °C"; #18).
-- **Finding:** *An. stephensi* is detected in months hotter than the lab life table allows.
-  - On Sudan's Red Sea coast, detected sites have July and August means up to 37.7 °C (#22, hot-site check of 17 Dec).
-  - Raising the lab survival curve cannot reconcile these detections with the lab-derived temperature limits.
-  - The mechanism is taken to be shaded microclimate. A container-breeding species that often rests indoors may be buffered from open-air extremes (#6, point 1).
+- **Finding:** *An. stephensi* persists at sites whose hottest months are hotter than the lab life table's range. It was not detected in those months.
+  - **What the records show.** On Sudan's Red Sea coast, larvae were found in 2016 and again in late 2017 or early 2018, in cool-season sampling. Which sample came from which year was lost, but both years were confirmed (Ahmed et al. 2021, [doi:10.3201/eid2711.210040](https://doi.org/10.3201/eid2711.210040)). Between the two, the July and August means reached 37.7 °C at Tokar and 36.2 °C at Port Sudan (#22, hot-site check of 17 Dec). So the population survived that summer, or was brought back.
+  - **Buffered habitat is the likely mechanism.** The larvae came from septic tanks, manholes and construction water tanks (same paper). Covered or underground water stays nearer the annual mean, about 31 °C at Tokar, than the summer air. Resting indoors may buffer adults the same way.
+  - **But the records do not require it.**
+    - **The clamp carries them through.** A month above 36 °C is a dip, not an extinction. At Tokar in 2017, July and August each have $\Lambda = 0.33$ at $s_J = 1$, and the year still multiplies the population by $10^{20.6}$ ($10^{4.4}$ at $s_J = 0.2$).
+    - **The excess is small.** It is at most 1.7 °C over the range, and growth stops 0.2 °C below the edge at $s_J = 1$ (1.2 °C below at $s_J = 0.2$). How the month's mean is taken moves it by as much: NicheMapR's hourly air at 2 m averages 2.0 °C below the daily (max + min)/2 it is given, at Tokar in July 2017 (#7).
+  - **Open-air shade is not the mechanism.** NicheMapR's shaded wet surface, the nearest thing to a shaded container, cools by evaporation towards the wet-bulb temperature. In dry air that proves too much.
+    - At Tokar in July–August 2017 it is at 21–22 °C.
+    - At Khartoum, where adults were caught in August–September 2018 (WHO MTM file), it is below 16 °C in 7 months of 2017. A population living only there would die out at $s_J = 0.2$: the year's growth is $10^{-1.5}$.
+    - Buffering towards the annual mean fits both seasons. NicheMapR's open surface does not represent it.
+  - **Source of the NicheMapR values:** `R/checks/check_microclimate_spotcheck.R`, run for 2017 on the `records` sites. It uses mosmicrosim's `create_micro()` (commit 2dfbeeb) and NicheMapR 3.3.3, driven by TerraClimate v1.1.
+    - **The container:** rock (NicheMapR's soil type 0), surface wet or dry, air at 5 cm, in full or half shade.
+    - **Settings borrowed:** the wetness and the 5 cm height come from the legacy `model_climatic_conditions()`.
+    - **The legacy tank was sand, not rock:** it sets soil type 1, which is sand in NicheMapR, though its comment says rock.
 - **Why not addressed:** the model does not need it yet. With the clamp at 36 °C, every detected site holds a population in every year at $s_J = 1$ (#22).
   - **What would make it worth revisiting:** the clamp proving to be a problem, for example a fit or validation that fails at hot sites.
-  - **Where to start then:** the options in #6, point 1: a shaded-container setting in mosmicrosim, or a comparison of ambient and shaded conditions at a few locations.
+  - **Where to start then:** water buffered towards the annual mean (covered or underground water), and indoor resting. Not an open shaded surface.
+    - **One way in:** NicheMapR's soil temperatures at depth.
+    - **Habitat share matters.** Water near the annual mean grows almost as fast as anything in the lab range. At Tokar, $\Lambda$ is about 390 a month at $s_J = 1$. $\lambda$ is a habitat-weighted mean of $f$, so even a small share of buffered habitat would dominate it and largely remove heat as a limit.
 
 ## 2026-12-17: climate adaptation is not modelled
 - **Where:** the temperature-dependent life-history curves behind effective growth $f$ (`docs/effective_growth/life_table_functions.R`, fitted in `R/estimate_lifehistory_parameters.R`). They are fixed in space and time.
@@ -41,7 +53,7 @@ Add the newest entry at the top, in this format:
     - **Not consistent even within *Aedes*.** *Ae. aegypti* spreading into temperate Argentina did not differ from subtropical populations in survival or development time at 14, 18.5 or 24 °C (De Majo et al. 2021, [doi:10.1093/jme/tjab017](https://doi.org/10.1093/jme/tjab017)).
     - **No rates.** In 2021 there were no heritability estimates for thermal tolerance in any mosquito (Couper et al. 2021, [doi:10.7554/eLife.69630](https://doi.org/10.7554/eLife.69630)), and we found none for *An. stephensi*.
   - **What would make it worth revisiting:** common-garden or selection data showing heritable thermal differences in African *An. stephensi*.
-  - **One lever, not two.** A fixed shift in the upper thermal limit would do the same job as microclimate buffering (#6, #7), and detection data cannot tell the two apart. If hot months need to be made milder, the lever is shaded microclimate (entry of 2026-12-21), not a raised lab curve. Don't add a trait that evolves during a run.
+  - **One lever, not two.** A fixed shift in the upper thermal limit would do the same job as microclimate buffering (#6, #7), and detection data cannot tell the two apart. If hot months need to be made milder, the lever is buffered microclimate (entry of 2026-12-21), not a raised lab curve. Don't add a trait that evolves during a run.
 
 ## 2026-12-07: adult survival GAM coefficients are not unique
 - **Where:** `adult_mortality_model` in `R/estimate_lifehistory_parameters.R`, saved as `model` in `data/life_history_params/dehydrated/ds_temp_humid.RDS`.
