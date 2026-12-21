@@ -13,6 +13,16 @@ Add the newest entry at the top, in this format:
 
 ---
 
+## 2026-12-21: shaded microclimate is not modelled
+- **Where:** effective growth $f$, evaluated at TerraClimate's monthly mean air temperature, with months outside 16–36 °C clamped to the nearer edge (`README.md`, "Months outside 16–36 °C"; #18).
+- **Finding:** *An. stephensi* is detected in months hotter than the lab life table allows.
+  - On Sudan's Red Sea coast, detected sites have July and August means up to 37.7 °C (#22, hot-site check of 17 Dec).
+  - Raising the lab survival curve cannot reconcile these detections with the lab-derived temperature limits.
+  - The mechanism is taken to be shaded microclimate. A container-breeding species that often rests indoors may be buffered from open-air extremes (#6, point 1).
+- **Why not addressed:** the model does not need it yet. With the clamp at 36 °C, every detected site holds a population in every year at $s_J = 1$ (#22).
+  - **What would make it worth revisiting:** the clamp proving to be a problem, for example a fit or validation that fails at hot sites.
+  - **Where to start then:** the options in #6, point 1: a shaded-container setting in mosmicrosim, or a comparison of ambient and shaded conditions at a few locations.
+
 ## 2026-12-17: climate adaptation is not modelled
 - **Where:** the temperature-dependent life-history curves behind effective growth $f$ (`docs/effective_growth/life_table_functions.R`, fitted in `R/estimate_lifehistory_parameters.R`). They are fixed in space and time.
 - **Finding:** no study yet shows *An. stephensi* in Africa adapting to climate.
@@ -31,7 +41,7 @@ Add the newest entry at the top, in this format:
     - **Not consistent even within *Aedes*.** *Ae. aegypti* spreading into temperate Argentina did not differ from subtropical populations in survival or development time at 14, 18.5 or 24 °C (De Majo et al. 2021, [doi:10.1093/jme/tjab017](https://doi.org/10.1093/jme/tjab017)).
     - **No rates.** In 2021 there were no heritability estimates for thermal tolerance in any mosquito (Couper et al. 2021, [doi:10.7554/eLife.69630](https://doi.org/10.7554/eLife.69630)), and we found none for *An. stephensi*.
   - **What would make it worth revisiting:** common-garden or selection data showing heritable thermal differences in African *An. stephensi*.
-  - **One lever, not two.** If hot months then need to be made milder, a fixed shift in the upper thermal limit would do the same job as microclimate buffering (#6, #7). Detection data cannot tell the two apart, so a single lever should cover both. Don't add a trait that evolves during a run.
+  - **One lever, not two.** A fixed shift in the upper thermal limit would do the same job as microclimate buffering (#6, #7), and detection data cannot tell the two apart. If hot months need to be made milder, the lever is shaded microclimate (entry of 2026-12-21), not a raised lab curve. Don't add a trait that evolves during a run.
 
 ## 2026-12-07: adult survival GAM coefficients are not unique
 - **Where:** `adult_mortality_model` in `R/estimate_lifehistory_parameters.R`, saved as `model` in `data/life_history_params/dehydrated/ds_temp_humid.RDS`.
