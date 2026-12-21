@@ -8,7 +8,7 @@
 # our R (adult daughters per adult female), but measured in the lab.
 #
 # Run from the project root, after R/life_table_fit.R:
-#   Rscript R/check_effective_growth_benchmark.R
+#   Rscript R/checks/check_effective_growth_benchmark.R
 
 source("R/functions/effective_growth_functions.R")
 inputs <- load_life_table_inputs()

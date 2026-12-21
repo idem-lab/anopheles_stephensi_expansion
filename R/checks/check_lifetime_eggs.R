@@ -30,7 +30,7 @@
 # Inputs (local, gitignored): as for R/compute_effective_growth.R.
 # Outputs: output/tabular/lifetime_eggs_check.csv, output/figures/lifetime_eggs_check.png
 #
-# Run from the project root: LC_ALL=en_AU.UTF-8 Rscript R/check_lifetime_eggs.R
+# Run from the project root: LC_ALL=en_AU.UTF-8 Rscript R/checks/check_lifetime_eggs.R
 
 suppressPackageStartupMessages(library(ggplot2))
 source("R/functions/effective_growth_functions.R")
