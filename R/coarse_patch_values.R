@@ -11,7 +11,12 @@
 #     here as one choice, the same weighting as lambda in README Eq 6;
 #   - for each s_J in s_J_values:
 #       lambda = sum_c a_c s_J^g_c f_1,c / sum_c a_c, README Eq 6 with h_c = a_c;
-#       R = s_J R_1, exact, since R is linear in s_J (README Eq 3);
+#       g_sJ = sum_c a_c f_c g_c / sum_c a_c f_c, with f_c = s_J^g_c f_1,c: the mean of g
+#         weighted by growth. It equals d log(lambda) / d log(s_J), the patch's effective
+#         generations in the month. The simulator takes the patch's R as Lambda^(1/g_sJ)
+#         (R/functions/growth_simulation_functions.R);
+#       R = s_J R_1, exact, since R is linear in s_J (README Eq 3). This is the area-weighted
+#         mean of the pixels' R, not the R the simulator uses;
 #       Lambda = (1 - sigma) lambda, the monthly growth factor (README Eq 18);
 #       f_at_T: f at the patch's mean temperature, s_J^g f_1 evaluated at T_mean.
 #       Comparing it with lambda shows the effect of averaging f over the patch.
@@ -78,8 +83,15 @@ for (m in 1:12) {
   at_mean <- effective_growth_month(out$T_mean, d_m, lookup)
 
   for (s_J in s_J_values) {
-    lambda <- patch_mean(effective_growth_at(em$f_1, em$g, s_J))
+    f <- effective_growth_at(em$f_1, em$g, s_J)
+    lambda <- patch_mean(f)
     out[[paste0("lambda_sJ", s_J)]] <- lambda
+    out[[paste0("g_sJ", s_J)]] <- patch_mean(f * em$g) / lambda
+    # check: g_sJ is the slope of log(lambda) in log(s_J), by a central difference
+    step <- 1e-4
+    slope <- (log(patch_mean(effective_growth_at(em$f_1, em$g, s_J * exp(step)))) -
+                log(patch_mean(effective_growth_at(em$f_1, em$g, s_J * exp(-step))))) / (2 * step)
+    stopifnot(max(abs(slope / out[[paste0("g_sJ", s_J)]] - 1)) < 1e-6)
     out[[paste0("R_sJ", s_J)]] <- s_J * out$R_1
     out[[paste0("Lambda_sJ", s_J)]] <- (1 - sigma) * lambda
     out[[paste0("f_at_T_sJ", s_J)]] <- effective_growth_at(at_mean$f_1, at_mean$g, s_J)
@@ -111,7 +123,9 @@ stopifnot(
   max(abs(monthly$lambda_sJ1 / monthly$f_1 - 1)) < 1e-12,
   # a smaller s_J never raises growth
   all(monthly$lambda_sJ0.2 <= monthly$lambda_sJ0.5),
-  all(monthly$lambda_sJ0.5 <= monthly$lambda_sJ1)
+  all(monthly$lambda_sJ0.5 <= monthly$lambda_sJ1),
+  # the growth-weighted g is positive, so the simulator's R = Lambda^(1/g) is defined
+  all(sapply(s_J_values, function(s) all(monthly[[paste0("g_sJ", s)]] > 0)))
 )
 
 # ------------------------------------------------------------------ save
