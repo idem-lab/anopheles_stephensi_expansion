@@ -14,12 +14,11 @@
 
 # Load what the life table needs. Paths are relative to the project root.
 #   fit_path:  the Gompertz lab survival and the a1(T) retiming, written by
-#              data/literature/life_history/life_table_fit.R (Miazgowicz et al. 2020;
-#              Mahmood & Reisen 1981, Table 1)
+#              R/life_table_fit.R (Miazgowicz et al. 2020; Mahmood & Reisen 1981, Table 1)
 #   cups_path: the Miazgowicz et al. 2020 per-female daily records (Dryad), for batch sizes
 #   mdr_path, das_path: the An. stephensi juvenile fits from R/estimate_lifehistory_parameters.R
 load_life_table_inputs <- function(
-    fit_path = "data/literature/life_history/life_table_fit.rds",
+    fit_path = "output/life_history_params/life_table/life_table_fit.rds",
     cups_path = "data/life_history_params/adult_survival/miazgowicz/constant_master.csv",
     mdr_path = "data/life_history_params/dehydrated/mdr_temp_As.RDS",
     das_path = "data/life_history_params/dehydrated/das_temp_As.RDS") {

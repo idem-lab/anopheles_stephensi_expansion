@@ -8,7 +8,7 @@
 # any s_J").
 #
 # Inputs (local, gitignored; see load_life_table_inputs()):
-#   data/literature/life_history/life_table_fit.rds
+#   output/life_history_params/life_table/life_table_fit.rds (run R/life_table_fit.R first)
 #   data/life_history_params/adult_survival/miazgowicz/constant_master.csv
 #   data/life_history_params/dehydrated/{mdr,das}_temp_As.RDS
 # Output:
