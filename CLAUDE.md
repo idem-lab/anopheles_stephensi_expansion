@@ -11,7 +11,8 @@ What is changing is the model that does it:
 - **Keep (inherit) from this repo:**
   - the **microclimatic model**: the NicheMapR-based mechanistic climatic suitability, driven by the estimated life-history functions;
   - the **detection process model**: how we observe first detections.
-- **Port in:** the **discrete-generation stochastic metapopulation model** from the sister repo [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim). It replaces the deterministic Beverton–Holt dynamic range model currently written in greta/greta.dynamics.
+- **Port in:** the **stochastic metapopulation model** from the sister repo [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim). It replaces the deterministic Beverton–Holt dynamic range model currently written in greta/greta.dynamics.
+  - **Monthly steps here.** The sister model takes one step per generation. This repo runs it on monthly time steps and converts quantities defined per generation to the month (#18; the shared clock is discussed in #21).
 - **Rebuild here:** **dispersal**, as **creep** and **jump** (issue #9). This replaces both the legacy dispersal and the sister repo's dispersal matrices. Once it works here, it is ported back to the sister repo, so the two repos share one model again.
 - **Inference (later objective):** the new model is stochastic, so HMC (greta `mcmc()`) can no longer be used to fit it. The plan is to fit the model and make predictions with **amortised simulation-based inference (SBI) using BayesFlow**.
 
@@ -27,7 +28,7 @@ Use these two terms when writing about dispersal. They are defined by **what the
 
 - **Jump:** movement by people between admin level 1 units within a country, and between countries.
   - **Volumes:** from models fitted to the mobility data at the data's own level. No human mobility is predicted below admin level 1.
-  - **Departure:** every mosquito in a unit has the same hazard of being carried.
+  - **Departure:** every mated female in a unit has the same hazard of being carried. Juveniles are not carried in this repo: the adult jump rate absorbs their carriage (#9).
   - **Arrival:** random within the destination unit, or within the whole country for cross-border jumps, weighted by larval habitat.
 - **Creep:** all movement below that resolution: adult flight, plus local human movement that carries mosquitoes by accident.
   - **The model:** one continuous distance kernel with an inferred scale. It is not fitted to mobility data and not split into flight and human parts.
@@ -79,8 +80,8 @@ The baseline grid is the sister repo's 50 km grid. Smaller patches will be explo
 - Keep PR descriptions short: what changed, why, and what the reviewer should check. Do not narrate the process.
 - **Whenever the user says "make a PR":**
   1. Open the PR.
-  2. Launch a new agent to review it. The review covers both what the PR delivers against its issue and the code diff.
-  3. Post the review on the PR as a comment, kept short so a human can take it in quickly.
+  2. Ask the user whether a review agent should be run on it. Do not run one without a yes.
+  3. If they say yes, launch a new agent to review it. The review covers both what the PR delivers against its issue and the code diff. Post the review on the PR as a comment, kept short so a human can take it in quickly.
 - `Closes #n` will not close the issue automatically. GitHub only acts on closing keywords in PRs into the default branch (`main`). Close the issue by hand once its PR is merged into `discrete_stochastic`.
 
 ### Issues: where progress is tracked
@@ -101,6 +102,20 @@ Claude posts with a maintainer's GitHub account, so its text would otherwise loo
 - This applies only to text Claude writes. Never add it to a maintainer's own text.
 - Commits are labelled with the `Co-Authored-By` trailer instead.
 
+### Maths on GitHub
+
+GitHub renders maths with MathJax in issues, PRs, comments and `.md` files, including `README.md`. Inline `$...$` passes through markdown first. Display blocks (```` ```math ````) are passed through unchanged. Checked with GitHub's markdown API and on a live issue (11 Dec 2026).
+
+- **A backslash before punctuation is dropped in inline maths.** Markdown reads `\,` `\;` `\!` `\{` `\}` `\\` `\|` as escapes. So `$s_J^{\,g}$` renders as $s_J^{,g}$, and `$\{x\}$` loses its braces. A backslash before letters (`\lambda`, `\mathrm`) is safe.
+  - In inline maths, leave thin spaces out, or use the backtick form $`...`$, which passes its contents through unchanged.
+  - Put anything that needs `\,`, `\{`, `\\` or alignment in a ```` ```math ```` block.
+- **No space just inside the dollars.** `$ x $` is not rendered as maths.
+- **A `|` inside inline maths splits a table cell.** In tables, write `\mid` or `\lvert x \rvert`.
+- **An `_` after `}` or `)` can start italics.** In `$\bar F^{+}_{k,t}$ ... $J_{k,t}$`, the two underscores pair up as italics and neither formula renders. Use the backtick form $`...`$ for such a formula.
+- **Inline maths inside `*...*` or `_..._` italics is not rendered.** Inside bold it is.
+- **Inline maths ending in `)` just before a `)` is not rendered.** `($b(T)$)` stays raw text, while `($b$)` and `$b(T)$,` render. Reword, or use the backtick form.
+- **Check before posting.** Render the text with `gh api -X POST /markdown -f mode=gfm -F text=@file.md`. The text inside each `<math-renderer>` element is what MathJax receives.
+
 ### `notes.md`: findings we chose not to address
 
 - `notes.md` (repo root) is separate from the issues. It records findings and problems we came across but decided not to address. Anything we intend to do goes in an issue instead.
@@ -117,6 +132,7 @@ Everything below describes the repo as it is now. It is still accurate, but read
 - This is a collection of standalone R analysis scripts in an RStudio project. It is not a package: there is no DESCRIPTION, renv, test suite, linter or build step. Scripts are meant to be run interactively, top to bottom, and many end with `plot()`/`ggsave()` calls.
 - All paths are relative to the project root, so run scripts with the working directory set there, e.g. `Rscript R/data_preparation.R` or `source("R/data_preparation.R")`. Quote `"R/quick movement model for h3.R"` because the filename contains spaces.
 - `R/functions/` holds the shared helpers. Most scripts source the whole directory (`list.files("R/functions", full.names = TRUE)` then `source`).
+- `R/checks/` holds check scripts that compare the model with data or published values. It is an interim home: the repo has no formal tests yet, and these scripts are not good candidates for tests.
 - Some scripts also source `R/bounding_box.R`, which defines the study region (`region_countries()`, `region_shape`, `region_shape_buffer` = region + 1000 km). It downloads country shapes via `geodata::world(path = "~/build")`.
 - The country-list functions (`africa_countries()`, `emro_countries()`, etc.) are duplicated in `bounding_box.R`, `gbif_bg.R`, `vector_seasonality.R` and `functions/micro_functions.R`. Keep the copies in sync if you change them.
 - `data/` (inputs) and `output/` (intermediate and final products) are gitignored apart from placeholder `.gitignore` files. The raw inputs (MAP covariate rasters under `data/MAP_covariates/`, the WHO MTM `.xlsx`, life-history datasets, GBIF downloads) are not in the repo, so the pipeline cannot be rerun from a fresh clone without them.
