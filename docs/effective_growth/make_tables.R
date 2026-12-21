@@ -3,7 +3,7 @@
 source("docs/effective_growth/life_table_functions.R")
 f2 <- function(x, d = 2) formatC(x, format = "f", digits = d, big.mark = ",")
 lt <- life_table(26, 0.2)
-cat("Inputs at 26 C, s_J = 0.2:\n"); print(unlist(lt[c("a1", "tau", "D_J", "p_LA", "b")]))
+cat("Inputs at 26 C, s_J = 0.2:\n"); print(unlist(lt[c("a1", "tau", "D_E", "D_J", "p_LA", "b")]))
 cat("bbar lab means:", paste(names(bmean_lab), f2(bmean_lab, 1)), "\n")
 cat("a1 slope, t0:", r_fit$retimed$a1$slope, r_fit$retimed$a1$t0, "\n")
 r <- lt$rows; n <- 6; top <- r[1:n, ]; rest <- r[-(1:n), ]
@@ -21,6 +21,7 @@ line <- function(lab, fun, d) cat(sprintf("| %s | %s |\n", lab, paste(sapply(tab
 cat(sprintf("\n| | %s |\n|:--|%s\n", paste0(temps, " °C", collapse = " | "), strrep("--:|", length(temps))))
 line("$a_1$, age at first batch (days)", function(z) z$a$a1, 1)
 line("$\\tau$, days between batches", function(z) z$a$tau, 2)
+line("$D_E$, days in the egg stage", function(z) z$a$D_E, 1)
 line("$D_J$, days from first instar to adult", function(z) z$a$D_J, 1)
 line("$p_{LA}$, survival from first instar to adult", function(z) z$a$p_LA, 2)
 line("$b$, mean eggs per batch", function(z) z$a$b, 0)

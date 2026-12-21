@@ -55,8 +55,10 @@ data_villena <- load_villena_data()
 # for An. stephensi, and refit PEA in a way that enables daily survival
 # probabilities to be computed
 
-# MDR: mosquito development rate (time to move through aquatic stages from egg
-# to adult) as a function of temperature
+# MDR: mosquito development rate (1 / time to move through the aquatic stages to
+# adult) as a function of temperature. For An. stephensi the data (Paaijmans et
+# al. 2013) start at the first instar, so MDR, DAS and PEA cover first instar to
+# adult and leave out the egg stage (#18)
 # The MCMC samples from these JAGS fits are saved next to the fitted functions,
 # for the convergence checks in R/check_lifehistory_refit.R
 mdr_temp_As <- fit_mdr_temp(data_villena, species = "An. stephensi",
@@ -82,8 +84,8 @@ das_temp_Ag <- fit_das_temp(data_villena,
                             mdr_temp_fun = mdr_temp_As,
                             species = "An. gambiae")
 
-# PEA: overall probability of surviving from an egg to an adult (used only for
-# plotting)
+# PEA: overall probability of surviving the aquatic stages to adult (from the
+# first instar for An. stephensi; used only for plotting)
 pea_temp_As <- make_pea_temp(das_temp_As, mdr_temp_As)
 pea_temp_Ag <- make_pea_temp(das_temp_Ag, mdr_temp_Ag)
 

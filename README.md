@@ -59,7 +59,7 @@ This two-grid design is provisional.
 
 **Time.** One time step is one calendar month. There are $G = 12$ steps per year: TerraClimate is monthly, so finer steps would add nothing ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)). Step $t$ covers the interval $`[y_0 + t/G,\ y_0 + (t+1)/G)`$, where $y_0$ is the first year of the simulation. Each step is one calendar month, written $m(t)$, of $d_m$ days, and takes that month's climate. Every patch goes through the same events at the same time. Seasonality enters through the effective growth $\lambda_{k,t}$, which varies by month, and through the quantities converted to the month with it.
 
-**Time step, not generation.** "Generation" means the biological generation, from egg to egg. A month holds about 0.5 of them at 16 °C and up to 2.4 at 32 °C, so a time step is not a generation, as it is in the sister model.
+**Time step, not generation.** "Generation" means the biological generation, from egg to egg. A month holds about 0.5 of them at 16 °C and up to 2.1 at 32 °C, so a time step is not a generation, as it is in the sister model.
 
 ### One month at a glance
 
@@ -114,13 +114,13 @@ R(T) = (1 - \sigma) \, s_J \, p_{LA}(T) \, b(T) \sum_{k \ge 0} \omega_k(T) \qqua
 
 - **$\sigma$** is the share of offspring that are male (17).
 - **$b(T)$ is the batch size:** the mean number of eggs per batch of a female that lays, from the Miazgowicz et al. 2020 records. Females that never lay, and so average mating failure, are counted in $S$ (2), not here.
-- **$p_{LA}(T) = \mathrm{DAS}(T)^{1/\mathrm{MDR}(T)}$ is the lab survival through the juvenile stages,** and $D_J = 1/\mathrm{MDR}(T)$ is their duration in days. DAS (daily aquatic survival) is the daily probability that an aquatic stage survives. MDR (mosquito development rate) is the rate of development from egg to adult, per day. The life-history code calls $p_{LA}$ PEA.
+- **$p_{LA}(T) = \mathrm{DAS}(T)^{1/\mathrm{MDR}(T)}$ is the lab survival from first instar to adult,** and $D_J = 1/\mathrm{MDR}(T)$ is its duration in days. DAS (daily aquatic survival) is the daily probability that a larva or pupa survives. MDR (mosquito development rate) is the rate of development from first instar to adult, per day. The data behind both start at the first instar (Paaijmans et al. 2013), so the egg stage is not in them. The life-history code calls $p_{LA}$ PEA.
 - **$s_J$ is the juvenile field survival factor,** in $(0, 1]$: the egg hatch rate times the field shortfall in juvenile survival relative to the lab. It is inferred. It takes the place of the free scale $\psi$ of earlier versions.
 
 **Growth rate and effective growth.** The intrinsic growth rate $r$, per day, is the root of the Euler–Lotka equation. The effective growth of pixel $c$ in month $m$ follows from it:
 
 ```math
-1 = (1 - \sigma) \, s_J \, p_{LA} \, b \sum_{k \ge 0} \omega_k \, e^{-r (D_J + a_1 + k\tau)}, \qquad f_{c,m} = \frac{e^{\, r \, d_m}}{1 - \sigma} \qquad\qquad (4)
+1 = (1 - \sigma) \, s_J \, p_{LA} \, b \sum_{k \ge 0} \omega_k \, e^{-r (D_E + D_J + a_1 + k\tau)}, \qquad f_{c,m} = \frac{e^{\, r \, d_m}}{1 - \sigma} \qquad\qquad (4)
 ```
 
 $d_m$ is the number of days in month $m$. $f_{c,m}$ is the expected number of adults, of both sexes, at the next census per mated female, without density dependence. It reproduces the population's growth over the month.
@@ -128,15 +128,21 @@ $d_m$ is the number of days in month $m$. $f_{c,m}$ is the expected number of ad
 - **It counts adults of both sexes.** The female population grows by $(1 - \sigma) f$, the monthly growth factor (18).
 - **A cold month has long generations,** so $r$ stays near 0 and the month is damped instead of lethal.
 
+**The egg stage.** $D_E + D_J + a_1 + k\tau$ is the mother's age at her $k$-th batch, counted from the egg. $D_E(T) = 0.19 D_J(T)$ is the duration of the egg stage, from laying to hatching.
+- **A share of $D_J$.** The development data behind MDR start at the first instar. As a fixed share, the egg stage has the same temperature response as the rest of development, which holds when all stages share a lower threshold. In *An. arabiensis* and *An. funestus* the egg threshold is close to the larval one (Lyons et al. 2013, [doi:10.1186/1756-3305-6-104](https://doi.org/10.1186/1756-3305-6-104)).
+- **The share.** 0.19 is from Abbasi et al. 2023 ([doi:10.1093/ee/nvad092](https://doi.org/10.1093/ee/nvad092), Table 4, 50% completion): 44.5 degree-days for the egg stage against 236.9 for the rest of development. It is the less invasive end. The lever is 0.12, from Fazeli-Dinan et al. 2022 at 27 °C: 1.11 days against 9.41.
+- **Only the duration.** Egg survival, the hatch rate, is in $s_J$.
+- **Size of the effect.** It lengthens every generation, so it lowers $f$ in warm months. At $s_J = 1$, $f$ is 0.73, 0.59, 0.50 and 0.51 of its value without the egg stage at 20, 24, 28 and 32 °C ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)).
+
 **Generations per month.** The generation time $T_g$ and the number of biological generations in month $m$, $g$, are
 
 ```math
 T_g = \frac{\ln R}{r}, \qquad g_{c,m} = \frac{d_m}{T_g} \qquad\qquad (5)
 ```
 
-so that $e^{r d_m} = R^{g}$. $g$ is about 0.54, 1.13, 1.73, 2.2, 2.4 and 2.1 at 16, 20, 24, 28, 32 and 36 °C, and barely depends on $s_J$. (When $R = 1$, $T_g$ is the limit, the mean age of mothers at laying.) $g$ converts quantities defined per generation to the month (see [Step length](#step-length)).
+so that $e^{r d_m} = R^{g}$. $g$ is about 0.48, 1.0, 1.5, 2.0, 2.1 and 1.9 at 16, 20, 24, 28, 32 and 36 °C, and barely depends on $s_J$. (When $R = 1$, $T_g$ is the limit, the mean age of mothers at laying.) $g$ converts quantities defined per generation to the month (see [Step length](#step-length)).
 
-**Computing $f$ for any $s_J$.** $f \approx s_J^{g} f_1$, where $f_1$ is $f$ at $s_J = 1$: within 3% at 16–32 °C for $s_J$ from 0.1 to 1. So $f$ is not $s_J$ times a fixed shape. The pipeline saves $f_1$, $g$, $R$, and the growth draw's $p_1$ and $\theta$ (15) for each pixel and month, and the simulator computes $f$ for each value of $s_J$. $p_1$ and $\theta$ do not depend on $s_J$.
+**Computing $f$ for any $s_J$.** $f \approx s_J^{g} f_1$, where $f_1$ is $f$ at $s_J = 1$: within 2% at 16–32 °C for $s_J$ from 0.1 to 1. So $f$ is not $s_J$ times a fixed shape. The pipeline saves $f_1$, $g$, $R$, and the growth draw's $p_1$ and $\theta$ (15) for each pixel and month, and the simulator computes $f$ for each value of $s_J$. $p_1$ and $\theta$ do not depend on $s_J$.
 
 **Patch value.** The effective growth of patch $k$ in month $t$ is the habitat-weighted mean of $f$ over the patch's pixels, for the month of that step:
 
@@ -152,8 +158,8 @@ Through (15) and (16), $\lambda_{k,t}$ is the expected number of adults at the n
 - **Months outside 16–36 °C.** The life table covers only the lab range. A month whose mean air temperature falls outside it is evaluated at the nearer edge, 16 or 36 °C, at both ends alike. This is decided (see "Decided since, for this repository" under [Open questions](#open-questions)). The traits beyond the edges are probably worse, so this choice favours the mosquito.
   - **Hot-month detections.** *An. stephensi* is detected on Sudan's Red Sea coast in months with a mean air temperature up to 37.7 °C ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)). Raising the lab survival curves cannot reconcile such detections with the lab-derived temperature limits. The mechanism is taken to be shaded microclimate, which this model does not include. It will be added only if the clamp proves to be a problem (`notes.md`).
   - **What a clamped month does:**
-    - at 16 °C it is mild: $\Lambda$ is 1.01 at $s_J = 1$ and 0.43 at $s_J = 0.2$;
-    - at 36 °C it is severe: 0.30 and 0.010.
+    - at 16 °C it is mild: $\Lambda$ is 1.01 at $s_J = 1$ and 0.46 at $s_J = 0.2$;
+    - at 36 °C it is severe: 0.34 and 0.017.
   - **Future option: no recruitment below 15 °C.** It is backed by a paper: Paaijmans et al. 2013 ([doi:10.1111/gcb.12240](https://doi.org/10.1111/gcb.12240)), the study behind the *An. stephensi* DAS fit.
     - They reared larvae from the first instar at constant temperatures.
     - Survival to adult was 0–22% at 16 °C and zero in all six cups at 36 °C.
@@ -316,7 +322,7 @@ Density dependence comes from larvae competing for larval habitat. The model doe
 $\hat N_{k,t}$ is the number of adults at the next census, before sex assignment. The share of $J_{k,t}$ that is kept falls as $J_{k,t}$ grows. The expected number kept, $J_{k,t} / (1 + \alpha_{k,t} J_{k,t})$, rises with $J_{k,t}$ but never exceeds $1 / \alpha_{k,t}$. The density-dependence coefficient $\kappa$, defined per generation, is inferred. It is divided by the patch's larval habitat $L_k$ because that is the habitat larvae compete for: density dependence is weaker where there is more habitat, so, other things being equal, patches with more habitat hold more mosquitoes.
 
 **Conversion to the month.** $\kappa / L_k$ is the strength of density dependence in one generation. A month holds several generations, each with its own density dependence, and Beverton–Holt steps compose exactly into one Beverton–Holt step. So the month's strength is the generation's times $(1 - 1/\Lambda_{k,t})/(1 - 1/R_{k,t})$, where $\Lambda_{k,t}$ is the monthly growth factor (18) and $R_{k,t}$ the patch's net reproductive number (3).
-- **Size of the factor:** 1.02–1.07 at 20–32 °C when $s_J = 1$, 1.10–1.86 when $s_J = 0.1$, and 0.27–0.54 at 16 °C. It tends to $g$ as $R$ tends to 1.
+- **Size of the factor:** 1.00–1.07 at 20–32 °C when $s_J = 1$, 1.00–1.74 when $s_J = 0.1$, and 0.23–0.49 at 16 °C. It tends to $g$ as $R$ tends to 1.
 - **The equilibrium is the generation model's.** In constant conditions, without dispersal or noise, a patch settles at $(1 - \sigma)(1 - 1/R_{k,t}) L_k / \kappa$ mated females, whatever the step length.
 
 #### Sex assignment
@@ -433,7 +439,8 @@ Statuses marked "open" are still to be decided.
 | $\omega_{\mathrm{lab}}(a; T)$ | Background survival: lab survival to age $a$ (2) | 0 to 1 | $a$, $T$ | fixed plug-in |
 | $\omega_k(T)$ | Survival to the $k$-th batch (2) | 0 to 1 | $k$, $T$ | derived |
 | $b(T)$ | Batch size: mean eggs per batch of a female that lays (3) | eggs, > 0 | $T$ | fixed plug-in |
-| $p_{LA}(T)$, $D_J(T)$ | Lab survival through the juvenile stages, $\mathrm{DAS}^{1/\mathrm{MDR}}$, and their duration, $1/\mathrm{MDR}$ (3) | 0 to 1; days | $T$ | derived |
+| $p_{LA}(T)$, $D_J(T)$ | Lab survival from first instar to adult, $\mathrm{DAS}^{1/\mathrm{MDR}}$, and its duration, $1/\mathrm{MDR}$ (3), (4) | 0 to 1; days | $T$ | derived |
+| $D_E(T)$ | Duration of the egg stage, $0.19 D_J$ (4); the share 0.19 is fixed, with 0.12 as a lever | days | $T$ | derived |
 | $s_J$ | Juvenile field survival factor: egg hatch times the field shortfall in juvenile survival (3) | 0 to 1 | — | inferred |
 | $R$ | Net reproductive number: adult daughters per newly emerged female over her life, without density dependence (3) | ≥ 0 | $c$, $m$; $k$, $t$ for a patch | derived |
 | $r$ | Intrinsic growth rate (4) | per day | $c$, $m$ | derived |
@@ -504,14 +511,14 @@ Statuses marked "open" are still to be decided.
 | Abbreviation | Meaning |
 |:--|:--|
 | admin-1 | First-level administrative unit of a country, such as a province, state or region |
-| DAS | Daily aquatic survival: the daily probability that an egg, larva or pupa survives, as a function of temperature |
+| DAS | Daily aquatic survival: the daily probability that a larva or pupa survives, as a function of temperature |
 | DirMult | Dirichlet-multinomial distribution |
 | GHSL | Global Human Settlement Layer, the source of the `built_volume` covariate |
 | HMC | Hamiltonian Monte Carlo, the sampler used to fit the legacy model |
-| MDR | Mosquito development rate: the inverse of the egg-to-adult development time, per day, as a function of temperature |
+| MDR | Mosquito development rate: the inverse of the development time from first instar to adult, per day, as a function of temperature |
 | MODIS | Moderate Resolution Imaging Spectroradiometer, the satellite sensor behind the `tcb` and `tcw` covariates |
 | NegBin | Negative binomial distribution, given by its mean and size |
-| PEA | Probability of egg-to-adult survival, $\mathrm{DAS}^{1/\mathrm{MDR}}$; written $p_{LA}$ here |
+| PEA | Probability of survival to adult, $\mathrm{DAS}^{1/\mathrm{MDR}}$, from the first instar for *An. stephensi*; written $p_{LA}$ here |
 | SBI | Simulation-based inference |
 | SDM | Species distribution model |
 | TCB, TCW | Tasselled-cap brightness and wetness (`tcb`, `tcw`): satellite indices of surface brightness and moisture |
@@ -530,7 +537,7 @@ The whole model description is provisional. These points are still open.
 5. **Are the current lab fits good enough?** Another search for recent lab studies is planned before relying on them (see "Basis for $\lambda$" under [Seasonal effective growth](#seasonal-effective-growth), and [#23](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/23)).
 6. **Monthly mean or hourly temperature.** Should $f_{c,m}$ use the monthly mean air temperature, or average over the hours of the month? This is tested in [#7](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/7).
 7. **Patch values of $R$, $g$, $p_1$ and $\theta$.** How to aggregate them from pixels to patches. Also whether to smooth $\theta$, which now steps where the nearest lab temperature changes (between 22 and 23, 26 and 27, 30 and 31, and 34 and 35 °C). Now in [#25](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/25).
-8. **Detection weights with the new $f$** (20). $f$ is a monthly growth factor that compounds over generations, and it depends on $s_J$, so it varies much more between pixels than abundance does. At $s_J = 1$ it is about 7 times higher at 24 °C than at 20 °C. The equilibrium abundance under (16) is proportional to $L_k (1 - 1/R_{k,t})$ instead, which differs by only 2% between those temperatures. Should the weights use something closer to abundance? Now in [#25](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/25).
+8. **Detection weights with the new $f$** (20). $f$ is a monthly growth factor that compounds over generations, and it depends on $s_J$, so it varies much more between pixels than abundance does. At $s_J = 1$ it is about 6 times higher at 24 °C than at 20 °C. The equilibrium abundance under (16) is proportional to $L_k (1 - 1/R_{k,t})$ instead, which differs by only 2% between those temperatures. Should the weights use something closer to abundance? Now in [#25](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/25).
 
 **Dispersal** (see [#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9))
 
@@ -556,11 +563,12 @@ The whole model description is provisional. These points are still open.
 **Decided since, for this repository**
 - **Effective growth from a per-cycle life table** (2)–(6), at air temperature, with field survival $S$ fixed and $s_J$ inferred in place of $\psi$. Humidity is a sensitivity analysis only ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)).
 - **Monthly steps,** with quantities defined per generation converted to the month ([Step length](#step-length)).
+- **The egg stage lasts a fixed share of $D_J$,** 0.19, with 0.12 as a lever (4). Only its duration is added; egg survival is in $s_J$ ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)).
 - **The noise in the growth draw comes from survival and laying** (15). $p_1$ and $\theta$ come from the life table; nothing is fixed, inferred or fitted to a target.
 - **Mating needs only one male in the patch;** average mating failure is in $f$ (9).
 - **Failure to lay is counted in $S$,** not as a separate lab share (2), (3). Field females that never lay stay nulliparous, so the parity data behind $S$ already count them ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)).
 - **Months outside 16–36 °C are clamped to the nearer edge, at both ends** (open question 1; [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)).
-  - **What it means.** With $s_J = 1$, the monthly growth factor $e^{30.4 r}$ is 1.0 at 16 °C and 0.30 at 36 °C, against 136 at 24 °C and 604 at 28 °C. Cold months are damped rather than lethal, because their generations are long, but one very hot month can remove most of a patch's population. The model has no diapause or aestivation.
+  - **What it means.** With $s_J = 1$, the monthly growth factor $e^{30.4 r}$ is 1.0 at 16 °C and 0.34 at 36 °C, against 80 at 24 °C and 302 at 28 °C. Cold months are damped rather than lethal, because their generations are long, but one very hot month can remove most of a patch's population. The model has no diapause or aestivation.
   - **Why not raise the lab curves.** Detections in hot months cannot be reconciled with the lab-derived temperature limits by raising the lab survival curve. The mechanism is taken to be shaded microclimate. It is not modelled, and will be taken up only if the clamp proves to be a problem (`notes.md`).
   - **A recruitment limit at 15 °C** stays recorded as a future option (see "Months outside 16–36 °C" under [Seasonal effective growth](#seasonal-effective-growth)).
 - **No juvenile dispersal;** the adult jump rate absorbs carriage of all stages ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).

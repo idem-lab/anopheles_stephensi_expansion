@@ -19,12 +19,13 @@
 source("R/functions/effective_growth_functions.R")
 
 # Levers (#18). The defaults are the conservative ends.
-S <- exp(-1.18)  # field survival per egg-laying cycle; lever: 0.58
-batch <- "all"   # mean of all batches in the cups; lever: "first"
+S <- exp(-1.18)   # field survival per egg-laying cycle; lever: 0.58
+egg_share <- 0.19 # days in the egg stage as a share of D_J; lever: 0.12
+batch <- "all"    # mean of all batches in the cups; lever: "first"
 
 inputs <- load_life_table_inputs()
 lookup <- effective_growth_lookup(inputs, temperatures = seq(16, 36, by = 0.01),
-                                  S = S, batch = batch)
+                                  S = S, egg_share = egg_share, batch = batch)
 
 # ------------------------------------------------------------------ checks
 
@@ -47,7 +48,7 @@ print(data.frame(T = show_T,
 cat("\nError of f ~ s_J^g f_1 against the exact life table:\n")
 approx_error <- do.call(rbind, lapply(c(0.1, 0.2, 0.5), function(s_J) {
   do.call(rbind, lapply(16:36, function(t) {
-    exact <- life_table(t, inputs, s_J = s_J, S = S, batch = batch)$f
+    exact <- life_table(t, inputs, s_J = s_J, S = S, egg_share = egg_share, batch = batch)$f
     month <- effective_growth_month(t, d_avg, lookup)
     data.frame(s_J = s_J, T = t, rel_error = effective_growth_at(month$f_1, month$g, s_J) / exact - 1)
   }))

@@ -10,8 +10,9 @@
 <text x="112" y="270" font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#191919" text-anchor="start" font-weight="normal"><tspan font-style="italic">k</tspan></text>
 <text x="876" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">exp[−<tspan font-style="italic">r</tspan> (</text>
 <text x="1080" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">+</text>
-<text x="1200" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">+ <tspan font-style="italic">k</tspan></text>
-<text x="1328" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">)]</text>
+<text x="1218" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">+</text>
+<text x="1338" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">+ <tspan font-style="italic">k</tspan></text>
+<text x="1466" y="259" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#191919" text-anchor="start" font-weight="normal">)]</text>
 <rect x="150" y="225.0" width="104" height="50" rx="9" fill="#f2f2f2" stroke="#9c9c9c" stroke-width="2"/>
 <text x="202.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal">(1 − <tspan font-style="italic">σ</tspan>)</text>
 <rect x="268" y="225.0" width="62" height="50" rx="9" fill="#f2f2f2" stroke="#9c9c9c" stroke-width="2"/>
@@ -25,19 +26,21 @@
 <rect x="656" y="225.0" width="206" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
 <text x="759.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">ω</tspan><tspan baseline-shift="sub" font-size="68%">lab</tspan>(<tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="68%">1</tspan> + <tspan font-style="italic">kτ</tspan>; <tspan font-style="italic">T</tspan>)</text>
 <rect x="972" y="225.0" width="100" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
-<text x="1022.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">D</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">J</tspan></tspan>(<tspan font-style="italic">T</tspan>)</text>
-<rect x="1110" y="225.0" width="82" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
-<text x="1151.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="68%">1</tspan>(<tspan font-style="italic">T</tspan>)</text>
-<rect x="1250" y="225.0" width="70" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
-<text x="1285.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">τ</tspan>(<tspan font-style="italic">T</tspan>)</text>
+<text x="1022.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">D</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">E</tspan></tspan>(<tspan font-style="italic">T</tspan>)</text>
+<rect x="1110" y="225.0" width="100" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="1160.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">D</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">J</tspan></tspan>(<tspan font-style="italic">T</tspan>)</text>
+<rect x="1248" y="225.0" width="82" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="1289.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">a</tspan><tspan baseline-shift="sub" font-size="68%">1</tspan>(<tspan font-style="italic">T</tspan>)</text>
+<rect x="1388" y="225.0" width="70" height="50" rx="9" fill="#e9f2fc" stroke="#257de0" stroke-width="2"/>
+<text x="1423.0" y="259" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">τ</tspan>(<tspan font-style="italic">T</tspan>)</text>
 <path d="M150 219.0 V213.0 H456 V219.0" fill="none" stroke="#666666" stroke-width="1.2"/>
 <text x="303.0" y="206.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666" text-anchor="middle" font-weight="normal">egg → adult daughter</text>
 <path d="M470 219.0 V213.0 H548 V219.0" fill="none" stroke="#666666" stroke-width="1.2"/>
 <text x="509.0" y="206.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666" text-anchor="middle" font-weight="normal">eggs per batch</text>
 <path d="M562 219.0 V213.0 H862 V219.0" fill="none" stroke="#666666" stroke-width="1.2"/>
 <text x="712.0" y="206.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666" text-anchor="middle" font-weight="normal">survival to her <tspan font-style="italic">k</tspan>-th batch</text>
-<path d="M876 219.0 V213.0 H1352 V219.0" fill="none" stroke="#666666" stroke-width="1.2"/>
-<text x="1114.0" y="206.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666" text-anchor="middle" font-weight="normal">her age at the <tspan font-style="italic">k</tspan>-th batch, counted from the egg</text>
+<path d="M876 219.0 V213.0 H1490 V219.0" fill="none" stroke="#666666" stroke-width="1.2"/>
+<text x="1183.0" y="206.0" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666" text-anchor="middle" font-weight="normal">her age at the <tspan font-style="italic">k</tspan>-th batch, counted from the egg</text>
 <path d="M202.0 275.0 L130.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
 <path d="M299.0 275.0 L322.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
 <path d="M400.0 275.0 L514.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
@@ -45,8 +48,9 @@
 <path d="M602.0 275.0 L898.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
 <path d="M759.0 275.0 L1090.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
 <path d="M1022.0 275.0 L1282.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
-<path d="M1151.0 275.0 L1474.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
-<path d="M1285.0 275.0 L1474.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M1160.0 275.0 L1282.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M1289.0 275.0 L1474.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
+<path d="M1423.0 275.0 L1474.0 360" stroke="#b3b3b3" stroke-width="1.4" fill="none"/>
 <rect x="40" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#9c9c9c" stroke-width="2"/>
 <path d="M40 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#f2f2f2" stroke="none"/>
 <line x1="40" y1="406" x2="220" y2="406" stroke="#9c9c9c" stroke-width="1"/>
@@ -103,12 +107,13 @@
 <rect x="1192" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
 <path d="M1192 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#e9f2fc" stroke="none"/>
 <line x1="1192" y1="406" x2="1372" y2="406" stroke="#257de0" stroke-width="1"/>
-<text x="1282.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">D</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">J</tspan></tspan>(<tspan font-style="italic">T</tspan>)</text>
-<text x="1204" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Days from first</text>
-<text x="1204" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">instar to adult</text>
-<text x="1204" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Paaijmans et al. 2013</text>
-<text x="1204" y="501" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">same larvae</text>
-<text x="1204" y="519" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">as <tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">LA</tspan></tspan></text>
+<text x="1282.0" y="391" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#191919" text-anchor="middle" font-weight="normal"><tspan font-style="italic">D</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">J</tspan></tspan>, <tspan font-style="italic">D</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">E</tspan></tspan> = 0.19 <tspan font-style="italic">D</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">J</tspan></tspan></text>
+<text x="1204" y="432" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">Days from first instar</text>
+<text x="1204" y="451" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#191919" text-anchor="start" font-weight="normal">to adult; egg stage</text>
+<text x="1204" y="482" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Paaijmans et al. 2013;</text>
+<text x="1204" y="501" font-family="Helvetica, Arial, sans-serif" font-size="14.5" fill="#191919" text-anchor="start" font-weight="bold">Abbasi et al. 2023</text>
+<text x="1204" y="520" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">same larvae as <tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="68%"><tspan font-style="italic">LA</tspan></tspan>;</text>
+<text x="1204" y="538" font-family="Helvetica, Arial, sans-serif" font-size="13.5" fill="#666666" text-anchor="start" font-weight="normal">egg degree-days</text>
 <rect x="1384" y="360" width="180" height="196" rx="10" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
 <path d="M1384 370 a10 10 0 0 1 10 -10 h160 a10 10 0 0 1 10 10 v36 h-180 z" fill="#e9f2fc" stroke="none"/>
 <line x1="1384" y1="406" x2="1564" y2="406" stroke="#257de0" stroke-width="1"/>

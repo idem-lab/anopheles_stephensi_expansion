@@ -30,14 +30,15 @@ tiles = [
     (f'{I("b")}({I("T")})', "lab", 470, 78, 3),
     (f'{I("S")}{SUP(I("k") + "+1")}', "field", 562, 80, 4),
     (f'{I("ω")}{SUB("lab")}({I("a")}{SUB("1")} + {I("kτ")}; {I("T")})', "lab", 656, 206, 5),
-    (f'{I("D")}{SUB(I("J"))}({I("T")})', "lab", 972, 100, 6),
-    (f'{I("a")}{SUB("1")}({I("T")})', "lab", 1110, 82, 7),
-    (f'{I("τ")}({I("T")})', "lab", 1250, 70, 7),
+    (f'{I("D")}{SUB(I("E"))}({I("T")})', "lab", 972, 100, 6),
+    (f'{I("D")}{SUB(I("J"))}({I("T")})', "lab", 1110, 100, 6),
+    (f'{I("a")}{SUB("1")}({I("T")})', "lab", 1248, 82, 7),
+    (f'{I("τ")}({I("T")})', "lab", 1388, 70, 7),
 ]
 text(40, EQ_Y + 9, "1 =", 26)
 text(92, EQ_Y + 9, "Σ", 30); text(112, EQ_Y + 20, I("k"), 16)
 text(876, EQ_Y + 9, f'exp[−{I("r")} (', 26)
-text(1080, EQ_Y + 9, "+", 26); text(1200, EQ_Y + 9, f'+ {I("k")}', 26); text(1328, EQ_Y + 9, ")]", 26)
+text(1080, EQ_Y + 9, "+", 26); text(1218, EQ_Y + 9, "+", 26); text(1338, EQ_Y + 9, f'+ {I("k")}', 26); text(1466, EQ_Y + 9, ")]", 26)
 for lab, st, x, w, _ in tiles:
     fill, stroke = STYLE[st]
     out.append(f'<rect x="{x}" y="{EQ_Y - TILE_H/2}" width="{w}" height="{TILE_H}" rx="9" fill="{fill}" stroke="{stroke}" stroke-width="2"/>')
@@ -51,7 +52,7 @@ def bracket(x0, x1, label):
 bracket(150, 456, "egg → adult daughter")
 bracket(470, 548, "eggs per batch")
 bracket(562, 862, f'survival to her {I("k")}-th batch')
-bracket(876, 1352, f'her age at the {I("k")}-th batch, counted from the egg')
+bracket(876, 1490, f'her age at the {I("k")}-th batch, counted from the egg')
 
 # cards
 CARD_Y, CARD_W, CARD_H, GAP, X0 = 360, 180, 196, 12, 40
@@ -62,7 +63,7 @@ cards = [
     ("lab", f'{I("b")}({I("T")})', ["Mean eggs per batch", "of females that lay"], "Miazgowicz et al. 2020", ["390 single females,", "16–36 °C"]),
     ("field", f'{I("S")} = 0.31', ["Survival per", "egg-laying cycle"], "Reisen et al. 1986", ["age-graded wild", "females, Punjab"]),
     ("lab", f'{I("ω")}{SUB("lab")}({I("a")}; {I("T")})', ["Background survival", "by age"], "Miazgowicz et al. 2020", ["same females", f'as {I("b")}']),
-    ("lab", f'{I("D")}{SUB(I("J"))}({I("T")})', ["Days from first", "instar to adult"], "Paaijmans et al. 2013", ["same larvae", f'as {I("p")}{SUB(I("LA"))}']),
+    ("lab", f'{I("D")}{SUB(I("J"))}, {I("D")}{SUB(I("E"))} = 0.19 {I("D")}{SUB(I("J"))}', ["Days from first instar", "to adult; egg stage"], ["Paaijmans et al. 2013;", "Abbasi et al. 2023"], [f'same larvae as {I("p")}{SUB(I("LA"))};', "egg degree-days"]),
     ("lab", f'{I("a")}{SUB("1")}({I("T")}), {I("τ")}({I("T")})', ["Age at first batch;", "days between batches"], ["Mahmood &amp; Reisen", "1981"], ["insectary, 18–28 °C"]),
 ]
 cx = [X0 + i * (CARD_W + GAP) + CARD_W / 2 for i in range(len(cards))]

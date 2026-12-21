@@ -7,6 +7,8 @@
 # turns the lookup into the values the simulator needs for each pixel and month.
 #
 # Every trait is evaluated at the monthly mean air temperature (#18, decided 9 Dec).
+# The egg stage is a fixed share of the first-instar-to-adult duration D_J (#18,
+# decided 21 Dec), so its temperature response is that of MDR.
 # The life table exists only over the lab range, 16-36 C; temperatures outside it
 # are clamped to the nearer edge (#18, decided 17 Dec and confirmed 21 Dec).
 
@@ -96,6 +98,12 @@ batch_size <- function(temperature, inputs, batch = c("all", "first")) {
 
 # The life table at one temperature (README Eqs 2-5).
 #   s_J:   the juvenile field survival factor, in (0, 1]
+#   egg_share: days in the egg stage as a share of D_J, the same at every temperature
+#          (developmental rate isomorphy). 0.19, the conservative end, is from Abbasi et
+#          al. 2023, Table 4 (50% completion): 44.5 degree-days for the egg stage against
+#          236.9 for the rest of development (281.4 from egg to adult). The lever is 0.12,
+#          from Fazeli-Dinan et al. 2022, Table 2: 1.11 days for the egg stage against
+#          9.41 for the rest (10.52 from egg to adult) at 27 C
 #   S:     field survival per egg-laying cycle. exp(-1.18) = 0.31 is the conservative
 #          end (Reisen et al. 1986, s2); the lever is 0.58 (s1, 0.27 per day over 2 days)
 #   sigma: share of offspring that are male
@@ -103,13 +111,15 @@ batch_size <- function(temperature, inputs, batch = c("all", "first")) {
 # Returns the traits, R, r, the generation times, the monthly growth factor Lambda,
 # f, g, and the growth draw's p1 and theta (README Eq 15).
 life_table <- function(temperature, inputs, s_J = 1, S = exp(-1.18), sigma = 0.5,
-                       d_m = 365.25 / 12, batch = c("all", "first"), kmax = 300) {
+                       egg_share = 0.19, d_m = 365.25 / 12, batch = c("all", "first"),
+                       kmax = 300) {
   batch <- match.arg(batch)
   stopifnot(length(temperature) == 1, temperature >= min(inputs$lab_T),
-            temperature <= max(inputs$lab_T), s_J > 0, s_J <= 1)
+            temperature <= max(inputs$lab_T), s_J > 0, s_J <= 1, egg_share >= 0)
 
   mdr <- inputs$mdr(temperature)
   D_J <- 1 / mdr                                   # days from first instar to adult
+  D_E <- egg_share * D_J                           # days in the egg stage
   p_LA <- inputs$das(temperature)^(1 / mdr)        # survival from first instar to adult
   a1 <- a1_days(temperature, inputs)
   tau <- tau_days(temperature)
@@ -118,7 +128,7 @@ life_table <- function(temperature, inputs, s_J = 1, S = exp(-1.18), sigma = 0.5
   k <- 0:kmax                                      # batch index; 0 is the first
   age <- a1 + k * tau                              # her age at batch k, from emergence
   omega <- S^(k + 1) * background_survival(age, temperature, inputs)  # Eq 2
-  x <- D_J + age                                   # her age at batch k, from the egg
+  x <- D_E + D_J + age                             # her age at batch k, from the egg
   l_x <- s_J * p_LA * omega                        # survival from egg to batch k
   m_x <- (1 - sigma) * b                           # female eggs per batch
   lm <- l_x * m_x
@@ -150,7 +160,7 @@ life_table <- function(temperature, inputs, s_J = 1, S = exp(-1.18), sigma = 0.5
   mu <- E_K * E_X
   v <- E_K * V_X + V_K * E_X^2
 
-  list(T = temperature, s_J = s_J, D_J = D_J, p_LA = p_LA, a1 = a1, tau = tau, b = b,
+  list(T = temperature, s_J = s_J, D_E = D_E, D_J = D_J, p_LA = p_LA, a1 = a1, tau = tau, b = b,
        R = R, r = r, T_c = T_c, T_g = T_g, Lambda = Lambda, f = Lambda / (1 - sigma),
        g = d_m / T_g, p1 = omega[1], theta = mu^2 / (v - mu))
 }
@@ -161,19 +171,20 @@ life_table <- function(temperature, inputs, s_J = 1, S = exp(-1.18), sigma = 0.5
 # the simulator needs follows from it for any month and any s_J:
 #   R(s_J) = s_J R_1 exactly; f(s_J) ~ s_J^g f_1 (README, "Computing f for any s_J");
 #   p1 and theta don't depend on s_J. g barely does, so T_g is taken at s_J = 1.
-# The levers S and batch are recorded as attributes.
+# The levers S, egg_share and batch are recorded as attributes.
 effective_growth_lookup <- function(inputs, temperatures = seq(16, 36, by = 0.01),
-                                    S = exp(-1.18), sigma = 0.5,
+                                    S = exp(-1.18), sigma = 0.5, egg_share = 0.19,
                                     batch = c("all", "first")) {
   batch <- match.arg(batch)
   rows <- lapply(temperatures, function(t) {
-    lt <- life_table(t, inputs, s_J = 1, S = S, sigma = sigma, batch = batch)
+    lt <- life_table(t, inputs, s_J = 1, S = S, sigma = sigma, egg_share = egg_share,
+                     batch = batch)
     data.frame(T = t, R_1 = lt$R, r_1 = lt$r, T_c = lt$T_c, T_g = lt$T_g,
                p1 = lt$p1, theta = lt$theta, a1 = lt$a1, tau = lt$tau,
-               D_J = lt$D_J, p_LA = lt$p_LA, b = lt$b)
+               D_E = lt$D_E, D_J = lt$D_J, p_LA = lt$p_LA, b = lt$b)
   })
   lookup <- do.call(rbind, rows)
-  attr(lookup, "levers") <- list(S = S, sigma = sigma, batch = batch)
+  attr(lookup, "levers") <- list(S = S, sigma = sigma, egg_share = egg_share, batch = batch)
   attr(lookup, "sources") <- inputs$sources
   lookup
 }

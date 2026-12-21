@@ -416,7 +416,8 @@ make_function_mgcv <- function(mortality_model,
 }
 
 # DAS: Daily probability of survival during aquatic stages, computed from PEA:
-# probability of surviving from egg to adult as a function of temperature,
+# probability of surviving the aquatic stages to adult as a function of
+# temperature (for An. stephensi, from the first instar: Paaijmans et al. 2013),
 # refitting the PEA data as a daily rate, using a cox proportional hazards
 # model, with the exposure time given by the expected time to emergence from the
 # MDR model. Ie. the daily survival probability may be lower at temperatures
@@ -467,8 +468,8 @@ fit_das_temp <- function(data,
 } 
 
 # given the daily survival rate in aquatic stages (DAS) and the aquatic stage
-# development rate (MDR), return the probability of surviving from an egg to an
-# adult at all (PEA)
+# development rate (MDR), return the probability of surviving the aquatic stages
+# to adult at all (PEA; from the first instar for An. stephensi)
 make_pea_temp <- function(das_temp, mdr_temp) {
   function(temperature) {
     das_temp(temperature) ^ (1 / mdr_temp(temperature))

@@ -31,12 +31,12 @@ fd <- list(
 # ------------------------------------------------------------------ our life table at 27 C
 # The life table's terms, so that the timing can be varied (as in life_table())
 terms_at <- function(t, S = exp(-1.18), s_J = 1, a1 = a1_days(t, inputs), p_lay = 1,
-                     sigma = 0.5, kmax = 300) {
+                     egg_share = 0.19, sigma = 0.5, kmax = 300) {
   mdr <- inputs$mdr(t)
   k <- 0:kmax
   age <- a1 + k * tau_days(t)
   omega <- S^(k + 1) * background_survival(age, t, inputs)
-  list(x = 1 / mdr + age,
+  list(x = (1 + egg_share) / mdr + age,
        lm = s_J * inputs$das(t)^(1 / mdr) * p_lay * omega * (1 - sigma) * batch_size(t, inputs))
 }
 growth <- function(terms, shift = 0) {
@@ -49,6 +49,7 @@ growth <- function(terms, shift = 0) {
 }
 
 lt <- life_table(t27, inputs, s_J = 1)
+stopifnot(isTRUE(all.equal(unname(growth(terms_at(t27))["r"]), lt$r, tolerance = 1e-8)))
 cat("Components at 27 C:\n")
 print(data.frame(
   quantity = c("egg stage (days)", "first instar to adult (days)", "survival, first instar to adult",
@@ -56,7 +57,7 @@ print(data.frame(
                "days between batches", "eggs per batch"),
   fazeli_dinan = c(fd$egg_days, fd$pre_adult_days - fd$egg_days, fd$survival_L1_adult,
                    fd$apop_days, fd$tpop_days, NA, NA),
-  ours = round(c(NA, lt$D_J, lt$p_LA, lt$a1, lt$D_J + lt$a1, lt$tau, lt$b), 2)
+  ours = round(c(lt$D_E, lt$D_J, lt$p_LA, lt$a1, lt$D_E + lt$D_J + lt$a1, lt$tau, lt$b), 2)
 ), row.names = FALSE)
 
 # ------------------------------------------------------------------ R, r and T
@@ -74,7 +75,8 @@ lab <- terms_at(t27, S = 1, p_lay = p_lay_27)
 rows <- rbind(
   "Fazeli-Dinan et al. 2022 (lab)" = c(R = fd$R0, r = fd$r, T_g = fd$T, T_c = NA),
   "ours, field, s_J = 1" = growth(field),
-  "ours, field, s_J = 1, plus the egg stage" = growth(field, shift = fd$egg_days),
+  "ours, field, s_J = 1, egg share 0.12 (lever)" = growth(terms_at(t27, egg_share = 0.12)),
+  "ours, field, s_J = 1, no egg stage" = growth(terms_at(t27, egg_share = 0)),
   "ours, field, s_J = 1, first batch at their APOP" = growth(terms_at(t27, a1 = fd$apop_days)),
   "ours, field, s_J = 0.2" = growth(terms_at(t27, s_J = 0.2)),
   "ours, lab (S = 1, cups' share that laid)" = growth(lab)
