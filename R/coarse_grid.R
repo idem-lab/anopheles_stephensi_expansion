@@ -20,7 +20,7 @@
 
 # Inputs:
 #   output/rasters/climate/terraclimate_v1.1_tmean_2025.tif (R/terraclimate_monthly_temperature.R)
-#   data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx
+#   the WHO MTM file (R/functions/detection_records.R)
 #   country boundaries from geodata::world(path = "~/build") (cached)
 # Outputs:
 #   output/tabular/coarse_grid_patches.csv: one row per patch
@@ -30,7 +30,7 @@
 # Run from the project root: Rscript R/coarse_grid.R
 
 library(terra)
-library(readxl)
+source("R/functions/detection_records.R")
 
 # ------------------------------------------------------------------ settings
 
@@ -57,10 +57,8 @@ africa_iso3 <- c(
 )
 
 # the countries with native records in the WHO MTM data
-mtm <- read_xlsx("data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx", sheet = "Data")
-codes <- geodata::country_codes()
-native_iso3 <- codes$ISO3[match(unique(mtm$ISO2[mtm$INVASIVE_STATUS == "native"]), codes$ISO2)]
-stopifnot(!anyNA(native_iso3))
+mtm <- read_mtm_records()
+native_iso3 <- unique(mtm$country[mtm$status == "native"])
 
 domain_iso3 <- c(africa_iso3, native_iso3)
 world <- geodata::world(level = 0, path = "~/build")

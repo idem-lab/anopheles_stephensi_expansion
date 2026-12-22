@@ -14,7 +14,7 @@
 #   output/tabular/coarse_grid_pixels.RDS (R/coarse_grid.R)
 #   output/tabular/effective_growth_lookup.RDS (R/compute_effective_growth.R)
 #   output/rasters/climate/terraclimate_v1.1_tmean_2025.tif (R/terraclimate_monthly_temperature.R)
-#   data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx
+#   data/MTM_INVASIVE_VECTOR_SPECIES_20261222.xlsx
 #   country boundaries from geodata::world(path = "~/build") (cached), for the maps
 # Outputs:
 #   output/landscapes/: the landscape, kept for the next run
@@ -25,7 +25,7 @@
 #
 # Run from the project root: Rscript R/run_pipeline.R
 
-for (file in c("effective_growth_functions.R", "growth_simulation_functions.R",
+for (file in c("detection_records.R", "effective_growth_functions.R", "growth_simulation_functions.R",
                "dispersal_functions.R", "placeholder_inputs.R", "landscape_functions.R",
                "simulator_functions.R", "batch_functions.R", "pipeline_map_functions.R")) {
   source(file.path("R/functions", file))

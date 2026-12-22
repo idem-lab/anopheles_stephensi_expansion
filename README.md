@@ -183,7 +183,7 @@ The growth draw needs patch values $p_{1,k,t}$ and $\theta_{k,t}$ too. How to ag
     - They estimate that larvae cannot complete development below about 15 °C.
 
     Under this option, a month below 15 °C adds no new adults. Its growth is only the survival of the adults present, on the 16 °C adult schedule. The same paper puts the upper limit at 36 °C, so applied at both ends the option would also stop recruitment above 36 °C. Under open-air temperatures, that would remove the populations recorded on Sudan's Red Sea coast in 2016–2018 ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
-  - **Where the choice matters.** At the 86 sites with a detection, every month outside the range in 2012–2022 lies within 1.8 °C of an edge, so the choice changes little there ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)). It matters for long cold seasons at the edges of the range.
+  - **Where the choice matters.** At the 107 African sites with a detection, every month outside the range in 2012–2025 lies within 1.8 °C of an edge, and every site can hold a population in every year at $s_J$ of 0.2 or more. So the choice changes little there ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22), [#36](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/36)). It matters for long cold seasons at the edges of the range.
 
 **Basis for $\lambda$, and a planned check.** Before relying on the current fits, the maintainers plan another search for lab studies published since the last literature search ([#23](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/23)). The reasons are caveats on the current sources:
 - each *An. stephensi* aquatic trait rests on one lab study;
@@ -397,12 +397,13 @@ The model's grid covers Africa only, so the native range of *An. stephensi* lies
 
 Detection is the simulator's observation step. It is adapted from the legacy model, and now driven by simulated abundance. It is no longer evaluated as a likelihood: under SBI, the simulator draws detections instead.
 
-**Only recorded searches count.** The World Health Organization Malaria Threats Map (WHO MTM) lists where and when people looked for invasive *An. stephensi*, and whether they found it. Each site $i$ and year $y$ with a record is one search. Africa has 162 searches at 153 sites: 94 found the mosquito and 68 did not. The simulator draws an outcome for each of them, and nothing for other places and years.
-- **A non-detection means that someone looked and did not find it.** The legacy model treated every site as searched in every year, and added background points as non-detections. The records do not support that: 145 of the 153 sites have a record in one year only.
-- **The first detection at a site is not when the mosquito arrived.** Of the 86 sites where it was found, 85 were positive in their first year of record. So the year says that it was there by then.
+**Only recorded searches count.** The World Health Organization Malaria Threats Map (WHO MTM) lists where and when people looked for invasive *An. stephensi*, and whether they found it. Each site $i$ and year $y$ with a record is one search. Africa has 269 searches at 249 sites, from 2012 to 2025: 119 found the mosquito and 150 did not (file last updated by WHO on 29 January 2026). The simulator draws an outcome for each of them, and nothing for other places and years.
+- **A non-detection means that someone looked and did not find it.** The legacy model treated every site as searched in every year, and added background points as non-detections. The records do not support that: 231 of the 249 sites have a record in one year only.
+- **The first detection at a site is not when the mosquito arrived.** Of the 107 sites where it was found, 106 were positive in their first year of record. So the year says that it was there by then.
 - **Where and when people searched is taken as given.** This assumes that the choice followed what was already known, not mosquitoes that nobody had reported.
-- **Failed searches are recorded in Ethiopia and Eritrea only.** All 46 searches in other countries found it, probably because failed ones went unreported ([open question 14](#open-questions)).
-- **A search that runs into a later year counts in the year it started** (22 of the 179 records).
+- **Failed searches are missing from some countries.** All 34 searches in Sudan and Djibouti found it, probably because failed ones went unreported ([open question 14](#open-questions)). Elsewhere they are reported, for example 46 in Nigeria.
+- **Misplaced sites are corrected.** Two sources mixed up units, which put 20 sites 17–101 km from where they should be (one of them over 400 km in the latest file). `R/functions/detection_records.R` lists each correction and its reason. One failed search is left out, because its position is wrong and cannot be recovered ([#36](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/36)).
+- **A search that runs into a later year counts in the year it started** (26 of the 566 records).
 
 $k(i)$ and $c(i)$ are the patch and the pixel that contain site $i$.
 
@@ -587,7 +588,7 @@ The whole model description is provisional. These points are still open.
 **Detection data**
 
 13. **Search sites in unsuitable climate: decided.** They are kept (see "Decided since, for this repository" below). Kept here so that the other questions keep their numbers.
-14. **Failed searches that went unreported.** Outside Ethiopia and Eritrea, every recorded search found the mosquito. Taken as they are, these records make it look too common or too easy to find there. The missing searches can probably not be recovered, so the likely answer is to model how searches get reported, or to give these records less weight ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
+14. **Failed searches that went unreported.** All 34 searches in Sudan and Djibouti found the mosquito, and Kenya reports one failed search against 21 that found it. Taken as they are, these records make it look too common or too easy to find there. The likely answers are to model how searches get reported, or to give these records less weight ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
 
 **Decided in the same discussion**
 - **Detection weights use $f$.** This drops the legacy mechanistic abundance surface from `R/map_mechanistic_suitability.R` from the model altogether. $f$ itself is computed in [#6](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/6).

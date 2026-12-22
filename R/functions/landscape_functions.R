@@ -78,21 +78,17 @@ largest_share <- function(cell, group, weight) {
 # ------------------------------------------------------------------ recorded searches
 
 # The recorded searches for An. stephensi in Africa, from the WHO MTM file: one row per site
-# and year with a record (README, "Detection").
+# and year with a record (README, "Detection"). Misplaced sites are corrected
+# (R/functions/detection_records.R).
 #   x, y, country: the site
 #   year:          the year the search started
 #   found:         1 if any record of that site and year found it, 0 if none did
-read_searches <- function(path = "data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx") {
-  records <- as.data.frame(readxl::read_xlsx(path, sheet = "Data"))
-  codes <- geodata::country_codes()
-  records$country <- codes$ISO3[match(records$ISO2, codes$ISO2)]
+read_searches <- function(path = mtm_path) {
+  records <- read_mtm_records(path)
   records <- records[records$country %in% africa_iso3, ]
-  stopifnot(records$INVASIVE_STATUS %in% c("invasive", "not found"))
-  searches <- data.frame(x = as.numeric(records$LONGITUDE), y = as.numeric(records$LATITUDE),
-                         country = records$country, year = as.numeric(records$YEAR_START),
-                         found = as.numeric(records$INVASIVE_STATUS == "invasive"))
-  stopifnot(!anyNA(searches))
-  searches <- aggregate(found ~ x + y + country + year, searches, max)
+  stopifnot(records$status %in% c("found", "not found"), !anyNA(records$year))
+  records$found <- as.numeric(records$status == "found")
+  searches <- aggregate(found ~ x + y + country + year, records, max)
   searches[order(searches$year, searches$country, searches$x, searches$y), ]
 }
 
@@ -326,10 +322,11 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
 #   name: short name of the region, used in the file name
 get_landscape <- function(cell_km = 50, region = africa_iso3, name = "africa",
                           inputs = placeholder_inputs(), dir = "output/landscapes") {
-  code <- c("landscape_functions.R", "placeholder_inputs.R", "effective_growth_functions.R")
+  code <- c("landscape_functions.R", "placeholder_inputs.R", "effective_growth_functions.R",
+            "detection_records.R")
   files <- c("output/tabular/coarse_grid_pixels.RDS", "output/tabular/effective_growth_lookup.RDS",
              "output/rasters/climate/terraclimate_v1.1_tmean_2025.tif",
-             "data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx")
+             mtm_path)
   key <- list(cell_km, region, lapply(inputs, function(f) deparse(f)),
               unname(tools::md5sum(file.path("R/functions", code))),
               file.info(files)[c("size", "mtime")])

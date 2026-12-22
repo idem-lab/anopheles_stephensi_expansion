@@ -18,7 +18,7 @@
 #
 # Run from the project root: Rscript R/checks/check_pipeline.R [--africa]
 
-for (file in c("effective_growth_functions.R", "growth_simulation_functions.R",
+for (file in c("detection_records.R", "effective_growth_functions.R", "growth_simulation_functions.R",
                "dispersal_functions.R", "placeholder_inputs.R", "landscape_functions.R",
                "simulator_functions.R", "batch_functions.R", "pipeline_map_functions.R")) {
   source(file.path("R/functions", file))
@@ -107,14 +107,14 @@ swapped$climate <- function(pixels, years) {
   list(source_year = rep(2025, n), temperature = c(rep(one$temperature, n - 1), list(cold)),
        index = seq_len(n))
 }
-swapped$years <- function() 2012:2022      # the first recorded search is in 2012
+swapped$years <- function() 2012:2025      # the first recorded search is in 2012
 own_climate <- build_landscape(250, c("DJI", "ERI"), swapped)
 swapped_values <- values_for_draw(as.list(params), own_climate)$climate
 same_years <- values_for_draw(as.list(params), build_landscape(250, c("DJI", "ERI"), inputs))$climate
 passed("an input can be swapped, with a climate for each year",
-       length(swapped_values) == 11 && identical(swapped_values[[2]], same_years[[1]]) &&
-         all(swapped_values[[11]]$Lambda < 1) &&
-         simulate_detections(with_values(intro_year = 2012), own_climate, 1)$months == 132)
+       length(swapped_values) == 14 && identical(swapped_values[[2]], same_years[[1]]) &&
+         all(swapped_values[[14]]$Lambda < 1) &&
+         simulate_detections(with_values(intro_year = 2012), own_climate, 1)$months == 168)
 passed("a swapped input drops off the list of placeholders",
        setequal(setdiff(horn$placeholders$input, own_climate$placeholders$input), c("climate", "years")))
 

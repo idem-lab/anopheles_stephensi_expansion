@@ -180,11 +180,11 @@ placeholder_introduction_site <- make_placeholder(
 # ------------------------------------------------------------------ simulated years
 
 # MADE UP: the first year, 2000, the earliest introduction the prior allows. The last year,
-# 2022, is the last year in the WHO MTM file, where detections are censored.
+# 2025, is the last year with a search in the WHO MTM file.
 # REPLACED BY: a first year that follows from the introduction model.
 # WAITS FOR: #3.
 placeholder_years <- make_placeholder(
-  function() 2000:2022,
+  function() 2000:2025,
   made_up = "the simulation starts in 2000",
   replaced_by = "a first year from the model of introductions",
   issue = "#3"
