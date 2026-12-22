@@ -55,8 +55,10 @@ first_detection <- pa_data %>%
   ) %>%
   group_by(x, y)  %>%
   summarise(
+    # the first year with a detection, not the first year with any record: a site can be
+    # searched without success before it is found positive
+    year = if (any(presence == 1)) min(year[presence == 1]) else max_year,
     presence = sum(presence),
-    year = min(year),
     native = native[1],
     .groups = "drop"
   ) %>%
