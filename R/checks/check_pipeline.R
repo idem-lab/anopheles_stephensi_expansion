@@ -2,7 +2,8 @@
 # inputs are placeholders (R/functions/placeholder_inputs.R).
 #
 #   1. landscape: shares sum to 1; landscapes of different cell widths and regions hold the
-#      same pixels, with the same values; patch values match R/coarse_patch_values.R
+#      same pixels, with the same values; patch values match R/coarse_patch_values.R, which
+#      uses TerraClimate's own cells
 #   2. dispersal: females are conserved; the mean of many draws matches Eq 8; creep has the
 #      right variance, whatever g is
 #   3. the run: with creep and jumps off it is simulate_growth(), exactly; the same seed gives
@@ -18,7 +19,8 @@
 #
 # Run from the project root: Rscript R/checks/check_pipeline.R [--africa]
 
-for (file in c("detection_records.R", "effective_growth_functions.R", "growth_simulation_functions.R",
+for (file in c("pixel_functions.R", "detection_records.R", "effective_growth_functions.R",
+               "growth_simulation_functions.R",
                "dispersal_functions.R", "placeholder_inputs.R", "landscape_functions.R",
                "simulator_functions.R", "batch_functions.R", "pipeline_map_functions.R")) {
   source(file.path("R/functions", file))
@@ -77,12 +79,29 @@ passed("a smaller region is a cut-out of a larger one", !anyNA(both) &&
          identical(unname(small$covariates[small$sites$pixel, ]),
                    unname(horn$covariates[horn$sites$pixel[both], ])))
 
-# patch values against the test ground's, where habitat is area and every pixel is African
+# one patch per pixel
+by_pixel <- get_landscape(pixel_km, c("DJI", "ERI"), "small", inputs)
+same_draw <- lapply(list(by_pixel, small), function(l) values_for_draw(as.list(params), l))
+passed("with one patch per pixel, patches are the pixels, all of one size",
+       identical(by_pixel$pixel_cell, seq_len(nrow(by_pixel$cells))) &&
+         all(abs(by_pixel$cells$land_km2 - pixel_km^2) < 1e-9),
+       sprintf("%d patches of %.2f km2", nrow(by_pixel$cells), pixel_km^2))
+passed("then the detection weights (Eq 20) are all 1", all(same_draw[[1]]$climate[[1]]$weight == 1))
+passed("and habitat and growth add up to those of 50 km patches", {
+  in_patch <- small$pixel_cell[match(by_pixel$pixel_id, small$pixel_id)]
+  L <- sum_by_cell(same_draw[[1]]$L[order(in_patch)], sort(in_patch))[, 1]
+  Lf <- sum_by_cell((same_draw[[1]]$L * same_draw[[1]]$climate[[1]]$lambda)[order(in_patch), ], sort(in_patch))
+  max(abs(L / same_draw[[2]]$L - 1), abs(Lf / L / same_draw[[2]]$climate[[1]]$lambda - 1)) < 1e-9
+})
+
+# patch values against the test ground's, where habitat is area. The test ground uses
+# TerraClimate's own cells, so they differ a little (R/checks/check_equal_area_pixels.R)
 africa_250 <- get_landscape(250, africa_iso3, "africa", inputs)
 reference <- read.csv("output/tabular/coarse_patch_monthly_2025.csv", check.names = FALSE)
 patches <- read.csv("output/tabular/coarse_grid_patches.csv")
 patch <- match(paste(africa_250$cells$col, africa_250$cells$row), paste(patches$col, patches$row))
-whole <- !is.na(patch) & abs(africa_250$cells$land_km2 / patches$land_km2[patch] - 1) < 1e-9
+whole <- !is.na(patch) & africa_250$cells$land_km2 > 0.5 * 250^2 &
+  abs(africa_250$cells$land_km2 / patches$land_km2[patch] - 1) < 0.02
 for (s_J in c(0.2, 1)) {
   flat <- values_for_draw(as.list(with_values(s_J = s_J, zeta_built_volume = 0, zeta_tcb = 0,
                                               zeta_tcw = 0)), africa_250)$climate[[1]]
@@ -93,8 +112,9 @@ for (s_J in c(0.2, 1)) {
     max(abs(flat[[sub("_.*", "", column)]][whole, ] / expected[patch[whole], ] - 1))
   })
   passed(sprintf("lambda, g, p1, theta match R/coarse_patch_values.R at s_J = %g", s_J),
-         max(difference) < 1e-9, sprintf("%d of %d patches, largest relative difference %.1g",
-                                         sum(whole), nrow(africa_250$cells), max(difference)))
+         max(difference) < 0.05, sprintf("%d of %d patches, largest relative difference %s",
+                                         sum(whole), nrow(africa_250$cells),
+                                         paste(names(difference), signif(difference, 2), collapse = ", ")))
 }
 
 # swapping in an input that is not a placeholder: here a climate with one entry per year, all
@@ -127,14 +147,31 @@ draw <- values_for_draw(p, small)
 values <- draw$climate[[1]]
 expected <- expected_shares(p, draw, values, m = 7, small)
 passed("expected shares (Eq 8) sum to 1 from every cell", max(abs(rowSums(expected) - 1)) < 1e-12)
-passed("tabulated creep shares sum to 1", max(abs(rowSums(draw$creep$shares) - 1)) < 1e-12)
 for (sd_over_cell in c(0.02, 0.2, 1, 3)) {
   creep <- creep_table(sd_over_cell * 50, 50, c(0.45, 2.13))
   g <- seq(0.45, 2.13, length.out = 50)
-  variance <- drop(creep_shares_at(creep, g) %*% (creep$offsets * 50)^2)
+  offsets <- -40:40
+  variance <- drop(rounded_shares(approx(creep$g, creep$sd_cells, g)$y, offsets) %*% (offsets * 50)^2)
   passed(sprintf("creep variance is xi^2 g, xi = %g km", sd_over_cell * 50),
          max(abs(variance / ((sd_over_cell * 50)^2 * g) - 1)) < 1e-3,
          sprintf("largest relative error %.1g", max(abs(variance / ((sd_over_cell * 50)^2 * g) - 1))))
+}
+
+# creep alone, from a cell on the coast, drawn both ways: each female, or each cell's number
+creep_only <- as.list(with_values(xi = 40, eps_A = 0))
+creep_draw <- values_for_draw(creep_only, small)
+creep_shares <- expected_shares(creep_only, creep_draw, creep_draw$climate[[1]], m = 7, small)[small$intro_cell, ]
+from_coast <- replace(numeric(nrow(small$cells)), small$intro_cell, 100)
+for (few in c(Inf, 0)) {
+  moved <- with_seed(4, replicate(4000, draw_creep(from_coast, creep_draw$creep,
+                                                   creep_draw$climate[[1]]$g[, 7], small, few)))
+  often <- creep_shares > 1e-3
+  z <- (rowMeans(moved) - 100 * creep_shares)[often] / sqrt(100 * (creep_shares * (1 - creep_shares))[often] / 4000)
+  spread <- apply(moved, 1, var)[often] / (100 * creep_shares * (1 - creep_shares))[often]
+  passed(sprintf("creep has the mean and variance of Eq 11, drawn by %s", if (few > 0) "female" else "cell"),
+         all(colSums(moved) == 100) && max(abs(z)) < 4 && abs(mean(spread) - 1) < 0.03,
+         sprintf("%d cells, largest z %.1f, variance %.2f to %.2f of a multinomial's", sum(often),
+                 max(abs(z)), min(spread), max(spread)))
 }
 
 disperse <- make_disperse(p, draw, values, m = 7, small)

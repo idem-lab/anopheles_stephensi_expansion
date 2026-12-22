@@ -97,28 +97,12 @@ values_for_draw <- function(p, landscape) {
   list(L = L, climate = climate, creep = creep)
 }
 
-# Creep shares along one axis for a range of g, the generations in the month.
-# Between two values of g the shares are interpolated. The kernel's variance, xi^2 g, is
-# linear in g, so interpolated shares still have the right variance.
-# Returns offsets (0, 1, -1, 2, -2, ...), and shares, values of g x offsets.
-creep_table <- function(xi, cell_km, g_range, step = 0.1) {
+# The matched standard deviation of creep (dispersal_functions.R), in cells, for a range of
+# g, the generations in the month. Between two values of g it is interpolated.
+creep_table <- function(xi, cell_km, g_range, step = 0.02) {
   g <- seq(floor(g_range[1] / step), ceiling(g_range[2] / step) + 1) * step
   g <- g[g > 0]
-  n <- max(3, ceiling(6 * xi * sqrt(max(g)) / cell_km) + 1)
-  offsets <- c(0, rbind(seq_len(n), -seq_len(n)))
-  shares <- t(vapply(g, function(g) creep_axis_shares(xi * sqrt(g), cell_km, n),
-                     numeric(2 * n + 1)))
-  list(offsets = offsets, shares = shares[, offsets + n + 1], g = g, step = step)
-}
-
-# The shares for each value of g, by interpolation: length(g) x offsets.
-creep_shares_at <- function(creep, g) {
-  position <- (g - creep$g[1]) / creep$step
-  low <- pmin(pmax(floor(position), 0), length(creep$g) - 2)
-  high_weight <- position - low
-  stopifnot(high_weight >= -1e-9, high_weight <= 1 + 1e-9)
-  (1 - high_weight) * creep$shares[low + 1, , drop = FALSE] +
-    high_weight * creep$shares[low + 2, , drop = FALSE]
+  list(g = g, sd_cells = vapply(xi * sqrt(g), matched_sd, numeric(1), cell_km = cell_km) / cell_km)
 }
 
 # ------------------------------------------------------------------ dispersal (Eqs 10-14)
@@ -143,35 +127,69 @@ draw_multinomial_rows <- function(n, shares) {
   out
 }
 
-# Creep: every female moves on her own, along x and then along y (Eq 11, as independent
-# draws). A female whose move would leave the domain stays home.
+# Creep (Eq 11): every female moves on her own. Her displacement along each axis is Gaussian,
+# rounded to whole cells. A female who would leave the domain stays home.
 #   females: females that are not carried, by cell
 #   g:       each cell's generations in the month
-draw_creep <- function(females, creep, g, landscape) {
-  out <- numeric(length(females))
+#   few:     in cells with at most this many females, each one is drawn; in the others, their
+#            number is split over the destinations. Both give the same distribution, so this
+#            only sets the speed. The default is about where the two take equally long: a
+#            quarter of the number of destinations
+# Returns females by cell after creep.
+draw_creep <- function(females, creep, g, landscape, few = NULL) {
   home <- which(females > 0)
-  if (length(home) == 0) return(out)
-  shares <- creep_shares_at(creep, g[home])
-  offsets <- creep$offsets
-  places <- dim(landscape$lattice)
-  # beyond the lattice's edge, use its empty border
-  row_to <- outer(landscape$row_at[home], offsets, "+")
-  col_to <- outer(landscape$col_at[home], offsets, "+")
-  row_to[] <- pmin(pmax(row_to, 1), places[1])
-  col_to[] <- pmin(pmax(col_to, 1), places[2])
+  if (length(home) == 0) return(females)
+  s <- approx(creep$g, creep$sd_cells, g[home])$y
+  stopifnot(!anyNA(s))
+  if (is.null(few)) few <- (2 * ceiling(6 * max(s)) + 3)^2 / 4
+  is_few <- females[home] <= few
+  creep_by_female(females, home[is_few], s[is_few], landscape) +
+    creep_by_cell(females, home[!is_few], s[!is_few], landscape)
+}
 
+# The cell at a displacement from each home cell, or NA outside the domain.
+#   up, right: cells moved along each axis
+cell_at <- function(home, up, right, landscape) {
+  places <- dim(landscape$lattice)      # beyond the lattice's edge, use its empty border
+  landscape$lattice[cbind(pmin(pmax(landscape$row_at[home] + up, 1), places[1]),
+                          pmin(pmax(landscape$col_at[home] + right, 1), places[2]))]
+}
+
+# Draw each female's displacement.
+#   home: the cells to move females from; s: their matched standard deviations, in cells
+creep_by_female <- function(females, home, s, landscape, at_once = 5e6) {
+  out <- numeric(length(females))
+  block <- ceiling(cumsum(females[home]) / at_once)       # to limit memory
+  for (i in split(seq_along(home), block)) {
+    from <- rep.int(home[i], females[home[i]])            # one entry per female
+    s_from <- rep.int(s[i], females[home[i]])
+    to <- cell_at(from, round(rnorm(length(from)) * s_from), round(rnorm(length(from)) * s_from),
+                  landscape)
+    lost <- is.na(to)
+    to[lost] <- from[lost]
+    out <- out + tabulate(to, length(out))
+  }
+  out
+}
+
+# Split each cell's females over the displacements along x, then each of those along y.
+creep_by_cell <- function(females, home, s, landscape) {
+  out <- numeric(length(females))
+  if (length(home) == 0) return(out)
+  n <- max(3, ceiling(6 * max(s)) + 1)
+  offsets <- c(0, rbind(seq_len(n), -seq_len(n)))         # 0, 1, -1, 2, -2, ...
+  shares <- matrix(rounded_shares(s, offsets), length(home))
   along_x <- draw_multinomial_rows(females[home], shares)
   for (i in seq_along(offsets)) {
     from <- which(along_x[, i] > 0)
     if (length(from) == 0) next
     along_y <- draw_multinomial_rows(along_x[from, i], shares[from, , drop = FALSE])
     for (j in which(colSums(along_y) > 0)) {
-      n <- along_y[, j]
-      to <- landscape$lattice[cbind(row_to[from, j], col_to[from, i])]
+      to <- cell_at(home[from], offsets[j], offsets[i], landscape)
       lost <- is.na(to)
-      # within one offset, each destination has one origin
-      out[to[!lost]] <- out[to[!lost]] + n[!lost]
-      out[home[from[lost]]] <- out[home[from[lost]]] + n[lost]
+      # within one displacement, each destination has one origin
+      out[to[!lost]] <- out[to[!lost]] + along_y[!lost, j]
+      out[home[from[lost]]] <- out[home[from[lost]]] + along_y[lost, j]
     }
   }
   out

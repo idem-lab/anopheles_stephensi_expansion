@@ -13,7 +13,7 @@
 # Run from the project root: Rscript R/checks/check_detection_records.R   (a few seconds)
 
 library(terra)
-for (file in c("detection_records.R", "landscape_functions.R")) source(file.path("R/functions", file))
+for (file in c("pixel_functions.R", "detection_records.R", "landscape_functions.R")) source(file.path("R/functions", file))
 
 km <- function(x1, y1, x2, y2) {                      # great-circle distance, km
   r <- pi / 180

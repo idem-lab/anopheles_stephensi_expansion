@@ -148,7 +148,7 @@ print_batch <- function(batch) {
   runs <- batch$runs
   done <- runs[runs$finished, ]
   n_searches <- ncol(batch$found)
-  cat(sprintf("%d runs on %g km cells, %.0f s on %d cores; %d failed (%.0f%%)\n",
+  cat(sprintf("%d runs on %.4g km cells, %.0f s on %d cores; %d failed (%.0f%%)\n",
               nrow(runs), batch$settings$cell_km, batch$settings$seconds, batch$settings$cores,
               sum(!runs$finished), 100 * mean(!runs$finished)))
   if (any(!runs$finished)) print(table(error = runs$error[!runs$finished]))
