@@ -14,7 +14,8 @@
 # Output: output/pipeline/pixels_against_patches.csv, one row per run
 # Run from the project root: Rscript R/checks/check_pixels_against_patches.R   (about 15 minutes)
 
-for (file in c("pixel_functions.R", "effective_growth_functions.R", "growth_simulation_functions.R",
+for (file in c("pixel_functions.R", "detection_records.R", "effective_growth_functions.R",
+               "growth_simulation_functions.R",
                "dispersal_functions.R", "placeholder_inputs.R", "landscape_functions.R",
                "simulator_functions.R")) {
   source(file.path("R/functions", file))
@@ -81,4 +82,16 @@ results <- do.call(rbind, lapply(seq_len(nrow(settings)), function(i) {
   out
 }))
 dir.create("output/pipeline", recursive = TRUE, showWarnings = FALSE)
-write.csv(results, "output/pipeline/pixels_against_patches.csv", row.names = FALSE)
+# Parallel processes that end just then can interrupt the write in a synced folder, so try again
+saved <- FALSE
+for (attempt in 1:5) {
+  saved <- tryCatch({
+    write.csv(results, "output/pipeline/pixels_against_patches.csv", row.names = FALSE)
+    TRUE
+  }, error = function(e) {
+    Sys.sleep(1)
+    FALSE
+  })
+  if (saved) break
+}
+if (!saved) stop("could not save output/pipeline/pixels_against_patches.csv")

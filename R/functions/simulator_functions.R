@@ -14,7 +14,7 @@ provisional_rules <- function() {
     rule("detection weights use habitat times effective growth (Eq 20)", "#25"),
     rule("one introduction, at a fixed place, with as many males as females (interim rule)", "#3"),
     rule("a cell belongs to the country, then the unit, with most of its land", "#9 decision 4"),
-    rule("searches outside Ethiopia and Eritrea are used as recorded, though no failed ones are", "#22")
+    rule("searches are used as recorded, though Sudan and Djibouti report no failed ones", "#22")
   )
 }
 

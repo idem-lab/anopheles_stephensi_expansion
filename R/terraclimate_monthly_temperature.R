@@ -30,10 +30,10 @@
 
 library(terra)
 library(RNetCDF)
-library(readxl)
 
 # africa_countries()
 source("R/functions/micro_functions.R")
+source("R/functions/detection_records.R")
 
 # the most recent complete year on the server (2026 not yet released on 21 Dec 2026)
 year <- 2025
@@ -46,11 +46,8 @@ dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
 
 # the box: Africa, and the countries with native records in the WHO MTM data
 
-mtm <- read_xlsx("data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx", sheet = "Data")
-codes <- geodata::country_codes()
-native_iso2 <- unique(mtm$ISO2[mtm$INVASIVE_STATUS == "native"])
-native_iso3 <- codes$ISO3[match(native_iso2, codes$ISO2)]
-stopifnot(!anyNA(native_iso3))
+mtm <- read_mtm_records()
+native_iso3 <- unique(mtm$country[mtm$status == "native"])
 
 world <- geodata::world(level = 0, path = "~/build")
 domain_countries <- world[world$GID_0 %in% c(africa_countries(), native_iso3), ]

@@ -187,7 +187,8 @@ The other scripts are earlier or exploratory work and are not part of the pipeli
 - **The data are the recorded searches** in Africa: each site and year with a WHO MTM record, and whether it found the mosquito. `read_searches()` in `R/functions/landscape_functions.R` reads them. A non-detection means that someone looked and did not find it.
 - **The simulator draws one outcome per search,** found with probability 1 − exp(−ρ × the year's mean adults at the site). There is no likelihood: this is the observation step for SBI.
 - **Do not bring back** background points, the detection density or its slope. They stood in for where people search.
-- **Open:** failed searches outside Ethiopia and Eritrea are missing from the records (#22; README open question 14).
+- **Read the WHO file only through `read_mtm_records()`** (`R/functions/detection_records.R`, #36). It corrects 20 misplaced sites, and stops if the file no longer matches the corrections. Never edit the file itself: WHO's terms do not allow it.
+- **Open:** Sudan and Djibouti report no failed searches (#22; README open question 14).
 
 **In the legacy model** (inside `an_stephensi_suitability_spread.R`; for reference only):
 

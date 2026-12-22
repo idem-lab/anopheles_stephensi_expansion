@@ -1,36 +1,24 @@
 library(dplyr)
-library(readxl)
 library(lubridate)
 library(readr)
+source("R/functions/detection_records.R")
 
-# data from https://apps.who.int/malaria/maps/threats
-mtm_raw <- read_xlsx(
-  path = "data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx",
-  sheet = "Data"
-)
-
-
-pa_data <- mtm_raw %>%
+# data from https://apps.who.int/malaria/maps/threats, with misplaced sites corrected (#36)
+pa_data <- read_mtm_records() %>%
   mutate(
-    year = YEAR_START,
-    presence = if_else(INVASIVE_STATUS == "not found", 0, 1), # either listed as "invasive", or "native" if present, or "not found" if absent
-    presence = if_else(is.na(presence), 1, presence),
-    native = INVASIVE_STATUS == "native"
+    presence = if_else(status == "not found", 0, 1), # "found" or "native" if present
+    native = status == "native"
   ) %>%
   select(
     #date,
     year,
     presence,
-    x = LONGITUDE,
-    y = LATITUDE,
-    stage = STAGE,
-    method = SAMPLING_METHOD,
-    breeding_habitat = BREEDING_HABITAT,
+    x,
+    y,
+    stage,
+    method,
+    breeding_habitat = habitat,
     native
-  ) %>% 
-  mutate(
-    x = as.numeric(x),
-    y = as.numeric(y)
   )
 
 
@@ -46,7 +34,7 @@ saveRDS(
 # col for earlierst detection or for last year if not detected
 
 min_year <- min(pa_data$year, na.rm = TRUE) # 1984
-max_year <- max(pa_data$year, na.rm = TRUE) # 2022
+max_year <- max(pa_data$year, na.rm = TRUE) # 2025
 
 first_detection <- pa_data %>%
   select(x, y, year, presence, native) %>%
@@ -63,7 +51,7 @@ first_detection <- pa_data %>%
     .groups = "drop"
   ) %>%
   mutate(
-    year_first_detected = ifelse(presence == 0, 2022, year),
+    year_first_detected = ifelse(presence == 0, max_year, year),
     ever_detected = ifelse(presence > 0, 1, 0)
   ) %>%
   select(

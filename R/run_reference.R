@@ -13,7 +13,8 @@
 #   Rscript R/run_reference.R africa   the whole of Africa, the first set only, about 15 minutes
 #                                      and 5 GB of memory
 
-for (file in c("pixel_functions.R", "effective_growth_functions.R", "growth_simulation_functions.R",
+for (file in c("pixel_functions.R", "detection_records.R", "effective_growth_functions.R",
+               "growth_simulation_functions.R",
                "dispersal_functions.R", "placeholder_inputs.R", "landscape_functions.R",
                "simulator_functions.R", "pipeline_map_functions.R")) {
   source(file.path("R/functions", file))
