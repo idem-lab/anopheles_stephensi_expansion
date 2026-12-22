@@ -6,13 +6,13 @@
 # growth_simulation_functions.R (the monthly update), dispersal_functions.R (creep shares
 # and movement in groups) and effective_growth_functions.R, all in R/functions.
 #
-# Rules used here that the README leaves open or does not give:
+# Rules used here that are interim or still open:
 provisional_rules <- function() {
   rule <- function(rule, issue) data.frame(rule, issue)
   rbind(
     rule("p1 and theta of a cell are area-weighted means over its pixels", "#25"),
     rule("detection weights use habitat times effective growth (Eq 20)", "#25"),
-    rule("the creep kernel is Gaussian, and xi is its sd along each axis", "#9 decision 1"),
+    rule("one introduction, at a fixed place, with as many males as females (interim rule)", "#3"),
     rule("a cell belongs to the country, then the unit, with most of its land", "#9 decision 4"),
     rule("searches outside Ethiopia and Eritrea are used as recorded, though no failed ones are", "#22")
   )
@@ -26,9 +26,9 @@ provisional_rules <- function() {
 #   xi:             creep scale, km per generation; 0 turns creep off
 #   eps_A:          jump rate (Eq 7); 0 turns jumps off
 #   kappa:          density dependence per generation, km2 of habitat per adult (Eq 16)
-#   intro_year:     time of the introduction, as a decimal year. It happens at the start of
+#   intro_year:     time of the introduction, t_0, as a decimal year. It happens at the start of
 #                   the month this falls in
-#   intro_females:  females that arrive, rounded; as many males arrive with them
+#   intro_females:  females that arrive, N_0, rounded; as many males arrive with them
 #   rho:            detection rate per adult at the site, per search, between 0 and 1 (Eq 21)
 #   group_size:     females that are carried together, B in Eqs 10 and 12; 1 or more
 parameter_names <- c("s_J", "zeta_built_volume", "zeta_tcb", "zeta_tcw", "xi", "eps_A", "kappa",

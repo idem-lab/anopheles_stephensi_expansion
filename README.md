@@ -200,7 +200,7 @@ A month holds $g$ biological generations, a different number at each temperature
 |:--|:--|:--|:--|
 | Growth | $f$, $\lambda$ (4), (6) | $e^{r d_m}/(1 - \sigma)$, which equals $R^g/(1 - \sigma)$ | yes |
 | Independent probability per lineage | being carried (7) | $1 - (1 - P)^g$ for a probability $P$ per generation | yes |
-| Displacement that adds up | creep scale $\xi$ (8) | $\xi \sqrt{g}$ | yes for a Gaussian kernel |
+| Displacement that adds up | creep scale $\xi$ (8) | $\xi \sqrt{g}$ | yes: the kernel is Gaussian |
 | Density dependence | coefficient $\alpha$ (16) | strength multiplied by $(1 - 1/\Lambda)/(1 - 1/R)$ | yes: Beverton–Holt steps compose exactly |
 | Noise in the growth draw | $p_1$, $\theta$ (15) | the values for one generation, applied to the month's draw | no: the noise from later generations within the month is left out |
 
@@ -234,7 +234,7 @@ The ingredients of dispersal are as follows.
 - **Scale.** $\xi$ is the standard deviation of a female's displacement along each axis of the grid, per generation. Over the month it is $\xi \sqrt{g_{\ell,t}}$, with the patch's $g$ from (6a).
 - **From kernel to shares.** Females move between whole patches, so the kernel has to be turned into shares. The shares are set so that the standard deviation of a female's displacement along each axis is exactly $\xi \sqrt{g_{\ell,t}}$, whatever the patch size. Reading the shares straight off the kernel would make that distance depend on patch size. This sets how far females move, not how variable the counts are: each creeping female moves independently (11).
 - **Edges.** A female whose creep would take her out to sea, or outside the modelled region, stays in her patch. So no females are lost at the coast.
-- **Shape.** Gaussian or exponential is still to be decided.
+- **Shape.** The kernel is Gaussian. Only then is the conversion to the month, $\xi \sqrt{g}$, exact: many small Gaussian moves add up to a Gaussian.
 
 **Probability of being carried.** For a mated female (superscript $A$, for adult) in patch $\ell$, over month $t$:
 
@@ -386,7 +386,12 @@ For a single pixel this is the same as $\sum_m r_m d_m > 0$: the daily growth ra
 
 ### Initial state and introductions
 
-Deferred to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3). The model's grid covers Africa only, so the native range of *An. stephensi* lies outside the model's domain. The timing, location and size of introductions into Africa are listed with the inferred parameters, with the details to be settled in that issue.
+The model's grid covers Africa only, so the native range of *An. stephensi* lies outside the model's domain. Every patch starts empty, and the mosquito has to be brought in.
+
+**Interim rule: one introduction.** It lets the simulator run until the full model of introductions is settled in [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3).
+- **Where:** the patch that holds the port of Djibouti. The place is fixed.
+- **When:** the start of month $t_0$, which is inferred and can be any month of the year. Djibouti's hottest month is unsuitable, but founders that arrive in a cooler one can establish long before they are first found.
+- **How many:** $N_0$ females and $N_0$ males, with $N_0$ inferred. They count like any other adults present at the start of that month, so the females mate if at least one male is there (9).
 
 ### Detection
 
@@ -486,7 +491,7 @@ Statuses marked "open" are still to be decided.
 | Symbol | Meaning | Units or range | Indexed by | Role |
 |:--|:--|:--|:--|:--|
 | $\xi$ | Creep scale, mated females; $\xi \sqrt{g}$ over a month | km per generation | — | inferred |
-| — | Creep kernel shape | Gaussian or exponential | — | fixed plug-in (open) |
+| — | Creep kernel shape | Gaussian | — | fixed plug-in |
 | $\chi_{\ell k,t}$ | Share of the creep kernel from patch $\ell$ that falls in patch $k$ in month $t$; $\chi_{\ell\ell,t}$ is staying | 0 to 1; each row sums to 1 | $\ell$, $k$, $t$ | derived |
 | $V_u$ | Journey volume from unit $u$ to other units and countries | journeys, ≥ 0 | $u$ | data input (from mobility models) |
 | $q_{uv}$ | Share of $u$'s journey volume going to $v$ | 0 to 1; each row sums to 1 | $u$, $v$ | data input (from mobility models) |
@@ -518,7 +523,9 @@ Statuses marked "open" are still to be decided.
 | $\hat N_{k,t}$ | Adults at the next census, after density dependence (16) | count | $k$, $t$ | simulated |
 | $\sigma$ | Sex ratio: share of new adults that are male (17) | 0.5 | — | fixed plug-in |
 | $\Lambda_{k,t}$ | Monthly growth factor: mated females at the next census per mated female, at low density, without dispersal (18) | ≥ 0 | $k$, $t$ | derived |
-| — | Introductions into Africa: timing, location and size | — | — | inferred (deferred to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3)) |
+| $t_0$ | Month of the introduction (interim rule) | month | — | inferred |
+| $N_0$ | Females introduced; as many males arrive with them (interim rule) | count | — | inferred |
+| — | Place of the introduction (interim rule) | Djibouti | — | fixed plug-in |
 
 **Detection**
 
@@ -570,19 +577,16 @@ The whole model description is provisional. These points are still open.
 **Dispersal** (see [#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9))
 
 9. **Group size of carried females, $B$: decided.** It is fixed at 30, an assumption (see "Decided since, for this repository" below). Kept here so that the other questions keep their numbers.
-10. **Creep kernel shape:** Gaussian or exponential. The conversion to the month, $\xi \sqrt{g}$, is exact only for a Gaussian.
+10. **Creep kernel shape: decided.** It is Gaussian (see "Decided since, for this repository" below). Kept here so that the other questions keep their numbers.
 
 **Scope and resolution**
 
-11. **Initial state and introductions** are deferred to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3).
+11. **Introductions.** The model has one, at Djibouti, as an interim rule. Whether there were several, where, and how to infer them is left to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3).
 12. **Resolution.** The aim is one patch per pixel, with a readable reference version in R and a faster version for GPUs ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)). Whether that is fast enough for inference is not known yet. Monthly steps are decided for this repository; whether it can share one clock with the sister repository is discussed in [#21](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/21).
 
 **Detection data**
 
-13. **Search sites in unsuitable climate.** The legacy model dropped WHO MTM records, detections and non-detections alike, where annual climatic suitability was about zero (`R/an_stephensi_suitability_spread.R:92`). The new simulator has no suitability mask: populations simply die out in patches where $\prod_t \Lambda_{k,t}$ is below 1. Should these points be kept or dropped?
-    - **Keep:** a non-detection in unsuitable climate is informative, mainly about $s_J$ and the life table near the thermal limits.
-    - **Drop:** if the simulator puts $f \approx 0$ all year at a point, it can never produce a detection there. One such record (from a microclimate refuge, say, or a wrongly placed record) would then pull the fit.
-    - **Depends on [#6](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/6):** ambient microclimate will mark more places as unsuitable than the legacy shaded tank did, so more records would fall in this category.
+13. **Search sites in unsuitable climate: decided.** They are kept (see "Decided since, for this repository" below). Kept here so that the other questions keep their numbers.
 14. **Failed searches that went unreported.** Outside Ethiopia and Eritrea, every recorded search found the mosquito. Taken as they are, these records make it look too common or too easy to find there. The missing searches can probably not be recovered, so the likely answer is to model how searches get reported, or to give these records less weight ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
 
 **Decided in the same discussion**
@@ -603,4 +607,6 @@ The whole model description is provisional. These points are still open.
   - **A recruitment limit at 15 °C** stays recorded as a future option (see "Months outside 16–36 °C" under [Seasonal effective growth](#seasonal-effective-growth)).
 - **Carried females move in groups of $B = 30$; creeping females move independently** (10)–(12) ([#30](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/30)). This replaces three Dirichlet concentrations, which changed meaning with patch size and had no data to set them. The value of $B$ is an assumption too.
 - **Only recorded searches count as data** (21), (22) ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)). Background points, the detection density $e_i$ and its slope $\delta_1$ are dropped: they stood in for where people search.
+- **Search sites in unsuitable climate are kept.** The legacy model dropped them (`R/an_stephensi_suitability_spread.R:92`). A search that finds nothing there is informative, mainly about $s_J$ and the life table near the thermal limits. The risk is a detection where the model can hold no population, which would pull the fit. That does not happen at the sites in the data for $s_J \ge 0.2$ ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
+- **The creep kernel is Gaussian** (8) ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).
 - **No juvenile dispersal;** the adult jump rate absorbs carriage of all stages ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).
