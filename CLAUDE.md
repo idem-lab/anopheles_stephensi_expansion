@@ -35,7 +35,7 @@ Use these two terms when writing about dispersal. They are defined by **what the
   - **Borders:** creep ignores unit and country borders on purpose.
   - **Adults only, for now.** This is a stated limitation: the juvenile share of creep is not identifiable, not absent.
 
-The aim is to run the model with each pixel (TerraClimate's 1/30° cells) as its own patch: a readable reference version in R, and a faster version for GPUs (#29). Coarser grids, such as the sister repo's 50 km grid, are for quick tests only.
+The aim is to run the model with each pixel as its own patch. Pixels are equal-area squares of 25/7 km, about the size of TerraClimate's cells, and climate is reprojected onto them (`R/equal_area_pixels.R`, #34). There are to be two versions: a readable reference version in R, and a faster version for GPUs (#29). Coarser grids, such as the sister repo's 50 km grid, are for quick tests only.
 
 ### What this means when working here
 

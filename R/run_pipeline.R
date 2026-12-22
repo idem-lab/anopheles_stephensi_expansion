@@ -11,9 +11,9 @@
 #      data for simulation-based inference.
 #
 # Inputs (local, gitignored):
-#   output/tabular/coarse_grid_pixels.RDS (R/coarse_grid.R)
+#   output/tabular/pixels.RDS and output/rasters/climate/pixel_tmean_2025.tif
+#     (R/equal_area_pixels.R)
 #   output/tabular/effective_growth_lookup.RDS (R/compute_effective_growth.R)
-#   output/rasters/climate/terraclimate_v1.1_tmean_2025.tif (R/terraclimate_monthly_temperature.R)
 #   data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx
 #   country boundaries from geodata::world(path = "~/build") (cached), for the maps
 # Outputs:
@@ -25,7 +25,7 @@
 #
 # Run from the project root: Rscript R/run_pipeline.R
 
-for (file in c("effective_growth_functions.R", "growth_simulation_functions.R",
+for (file in c("pixel_functions.R", "effective_growth_functions.R", "growth_simulation_functions.R",
                "dispersal_functions.R", "placeholder_inputs.R", "landscape_functions.R",
                "simulator_functions.R", "batch_functions.R", "pipeline_map_functions.R")) {
   source(file.path("R/functions", file))
@@ -57,7 +57,7 @@ print_placeholders(placeholder_table(inputs))
 
 started <- proc.time()[["elapsed"]]
 landscape <- get_landscape(cell_km, region, region_name, inputs)
-cat(sprintf("\nLandscape: %d cells of %g km, %d pixels, %d admin units, %d searches at %d sites (%.1f s)\n",
+cat(sprintf("\nLandscape: %d cells of %.4g km, %d pixels, %d admin units, %d searches at %d sites (%.1f s)\n",
             nrow(landscape$cells), cell_km, length(landscape$pixel_cell), nrow(landscape$units),
             nrow(landscape$searches), nrow(landscape$sites), proc.time()[["elapsed"]] - started))
 
@@ -78,14 +78,14 @@ cat(sprintf("\nExample: %d months in %.1f s; %d of %d searches find it\n", examp
 print(example$summary$annual, row.names = FALSE, digits = 4)
 print(example$summary$country, row.names = FALSE)
 
-figure <- sprintf("output/figures/pipeline/example_%s_%gkm.png", region_name, cell_km)
+figure <- sprintf("output/figures/pipeline/example_%s_%.4gkm.png", region_name, cell_km)
 map_simulation(example, landscape, figure)
 cat("Saved", figure, "\n")
 
 # ------------------------------------------------------------------ 3. a batch from the prior
 
 cat("\n")
-dir <- sprintf("output/pipeline/batch_%s_%gkm", region_name, cell_km)
+dir <- sprintf("output/pipeline/batch_%s_%.4gkm", region_name, cell_km)
 batch <- run_batch(n_runs, landscape, inputs, seed, cores, dir)
 print_batch(batch)
 cat("Saved", dir, "\n\n")

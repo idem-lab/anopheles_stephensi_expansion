@@ -66,7 +66,7 @@ smooth_surface <- function(x, y, range_km, seed, n_waves = 60) {
 # covariates and nothing else to do with them. built_volume has a flat rural background
 # with "towns" of about 50 km that match no real town.
 # REPLACED BY: GHSL built volume (log1p) and MODIS tasselled-cap brightness and wetness from
-# MAP, aggregated to the TerraClimate pixels and scaled, as in R/prep_larval_covariates.R.
+# MAP, averaged over the pixels and scaled, as in R/prep_larval_covariates.R.
 # WAITS FOR: the MAP covariates (#32).
 #   pixels: data frame with x and y, in m, in the grid's projection
 # Returns a matrix, pixels x covariates, each scaled to mean 0 and sd 1 over Africa.
@@ -82,16 +82,16 @@ placeholder_habitat_covariates <- make_placeholder(
           tcw = smooth_surface(x, y, range_km = 300, seed = 103))
   },
   made_up = "built_volume, tcb, tcw: random smooth surfaces",
-  replaced_by = "MAP covariates (GHSL, MODIS) on the TerraClimate pixels",
+  replaced_by = "MAP covariates (GHSL, MODIS) on the pixels",
   issue = "#32"
 )
 
 # ------------------------------------------------------------------ climate
 
 # MADE UP: every simulated year has the climate of 2025. The 2025 temperatures are real.
-# REPLACED BY: TerraClimate monthly means for each simulated year.
+# REPLACED BY: TerraClimate monthly means for each simulated year, on the same pixels.
 # WAITS FOR: #6.
-#   pixels: data frame with cell, the pixel's cell number in the TerraClimate raster
+#   pixels: data frame with cell, the pixel's cell number in the raster of pixels
 #   years:  the simulated years
 # Returns a list:
 #   source_year: the climate years read, one per element of temperature
@@ -100,7 +100,7 @@ placeholder_habitat_covariates <- make_placeholder(
 #                input has one element per year, and index 1, 2, 3, ...
 placeholder_climate <- make_placeholder(
   function(pixels, years) {
-    raster <- terra::rast("output/rasters/climate/terraclimate_v1.1_tmean_2025.tif")
+    raster <- terra::rast("output/rasters/climate/pixel_tmean_2025.tif")
     temperature <- vapply(1:12, function(m) {
       terra::values(raster[[m]], mat = FALSE)[pixels$cell]
     }, numeric(nrow(pixels)))
