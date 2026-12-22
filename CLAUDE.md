@@ -35,7 +35,7 @@ Use these two terms when writing about dispersal. They are defined by **what the
   - **Borders:** creep ignores unit and country borders on purpose.
   - **Adults only, for now.** This is a stated limitation: the juvenile share of creep is not identifiable, not absent.
 
-The baseline grid is the sister repo's 50 km grid. Smaller patches will be explored after the first test runs.
+The aim is to run the model with each pixel (TerraClimate's 1/30° cells) as its own patch: a readable reference version in R, and a faster version for GPUs (#29). Coarser grids, such as the sister repo's 50 km grid, are for quick tests only.
 
 ### What this means when working here
 
@@ -57,7 +57,7 @@ The baseline grid is the sister repo's 50 km grid. Smaller patches will be explo
 | Detection process | `data_preparation.R`, `gbif_bg.R`, `prep_detection_covariates.R`, and the observation model in `an_stephensi_suitability_spread.R` | **Inherited** |
 | Population dynamics + inference | `an_stephensi_suitability_spread.R` (greta dynamics + HMC), `generate_valid_inits.R`, `functions/greta_pmin.R`, `toy_spread_model.R` | **To be replaced** by the ported stochastic metapopulation model, then BayesFlow SBI |
 | Larval habitat covariates | `covariates.R`, `prep_larval_covariates.R` | **Inherited**: the legacy habitat model `~ -1 + built_volume + tcb + tcw` is the starting point (#5) |
-| Spatial units | `prepare_hexes.R` (H3 hexes) | **Replaced** by the sister repo's 50 km grid as the baseline, with admin-1 units for jumps (#9) |
+| Spatial units | `prepare_hexes.R` (H3 hexes) | **Replaced** by one patch per pixel (#29), with admin-1 units for jumps (#9) |
 | Movement | `quick movement model for h3.R` (radiation, gravity and distance matrices) | **Replaced** by creep and jump (#9) |
 
 ## Git and GitHub workflow
