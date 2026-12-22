@@ -11,7 +11,7 @@ The aim is unchanged: a mechanistic, dynamic species distribution model (SDM) fo
 - **Kept from the earlier work:**
   - **the mechanistic climate component.** Life-history traits measured in the lab (development, egg laying and survival, as functions of temperature) are combined with field survival in a life table. Evaluated at each month's air temperature, it gives how fast a population can grow that month;
   - **the detection model.** It describes how first detections of *An. stephensi* come to be recorded.
-- **Being built:** a stochastic metapopulation model on monthly time steps, adapted from the sister repository [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim), where a time step is one generation. Its dispersal is rebuilt here as two processes, *creep* and *jump*, and will later be shared back with the sister repository. The model is specified [below](#model-description). It is not implemented yet.
+- **Being built:** a stochastic metapopulation model on monthly time steps, adapted from the sister repository [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim), where a time step is one generation. Its dispersal is rebuilt here as two processes, *creep* and *jump*, and will later be shared back with the sister repository. The model is specified [below](#model-description). Population growth without dispersal is implemented and tried on a coarse grid ([#27](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/27)); dispersal and detection are not implemented yet.
 - **Being replaced:** the earlier deterministic dynamic range model, written in the R package [greta](https://greta-stats.org) and fitted by Hamiltonian Monte Carlo (HMC). Its code (`R/an_stephensi_suitability_spread.R`) stays in the repository for reference.
 - **Later: inference.** A stochastic model like this one cannot be fitted with HMC. It will be fitted, and used for prediction, with amortised simulation-based inference (SBI) in the Python library [BayesFlow](https://bayesflow.org). In amortised SBI, a neural network is trained once on many simulated datasets and then maps observed data to the posterior of the parameters. So the model is written as a simulator: a function from parameter values to simulated detection data.
 
@@ -22,7 +22,7 @@ The scripts in `R/` are standalone and run top to bottom. Most of them belong to
 > [!NOTE]
 > **The maths below is provisional.** The maintainers have agreed it provisionally, for discussion before the model is coded, and it may change. Open questions are collected in [Open questions](#open-questions). The working discussion is in issue [#5](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/5), and for effective growth in [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18).
 
-Every symbol is explained where it first appears and listed again in [Symbols](#symbols). Abbreviations are spelled out in the [Glossary](#glossary). Equations are numbered (1) to (22).
+Every symbol is explained where it first appears and listed again in [Symbols](#symbols). Abbreviations are spelled out in the [Glossary](#glossary). Equations are numbered (1) to (22), with (6a) added later so that the other numbers stay the same.
 
 ### Overview
 
@@ -150,7 +150,20 @@ so that $e^{r d_m} = R^{g}$. $g$ is about 0.48, 1.0, 1.5, 2.0, 2.1 and 1.9 at 16
 \lambda_{k,t} = \frac{\sum_{c \in k} f_{c,m(t)} \, h_c}{\sum_{c \in k} h_c} \qquad\qquad (6)
 ```
 
-Through (15) and (16), $\lambda_{k,t}$ is the expected number of adults at the next census per mated female when there is no density dependence. The step-length conversions and the growth draw also need patch values $R_{k,t}$, $g_{k,t}$, $p_{1,k,t}$ and $\theta_{k,t}$. How to aggregate those from pixels is still [open](#open-questions).
+Through (15) and (16), $\lambda_{k,t}$ is the expected number of adults at the next census per mated female when there is no density dependence.
+
+**Patch values of $g$ and $R$.** The step-length conversions also need the patch's generations per month and its net reproductive number:
+
+```math
+g_{k,t} = \frac{\sum_{c \in k} g_{c,m(t)} \, f_{c,m(t)} \, h_c}{\sum_{c \in k} f_{c,m(t)} \, h_c}, \qquad R_{k,t} = \Lambda_{k,t}^{1/g_{k,t}} \qquad\qquad (6a)
+```
+
+where $\Lambda_{k,t} = (1 - \sigma) \lambda_{k,t}$ is the patch's monthly growth factor (18).
+- **$g$ is weighted by growth as well as habitat,** so it counts the generations behind the average new adult, not those of an average square kilometre. Density dependence, creep and carriage by people act once per generation on the lineages that lead to these adults. A cold pixel goes through few generations, but it also produces few of the new adults.
+- **$R$ follows from $\Lambda$ and $g$,** because $\Lambda = R^g$ holds in every pixel. A habitat-weighted mean of the pixels' $R$ would not do: it can fall on the other side of 1 from $\Lambda$, which would make density dependence (16) negative.
+- **Both change with $s_J$ and $\zeta$,** through $f$ and $h$, so they are computed along with $\lambda$ for each parameter draw.
+
+The growth draw needs patch values $p_{1,k,t}$ and $\theta_{k,t}$ too. How to aggregate those from pixels is still [open](#open-questions).
 
 **Where $f$ comes from.**
 - **The life table** is fitted to the Miazgowicz et al. 2020 records of 390 females followed daily at constant temperatures of 16–36 °C. DAS and MDR are the fits in `R/estimate_lifehistory_parameters.R`, saved in `data/life_history_params/dehydrated/` and used at fixed values. [#4](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/4) checked that a refit reproduces the saved *An. stephensi* fits within Monte Carlo error. The saved MDR curve uses draws from one MCMC chain only ([#15](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/15)).
@@ -192,6 +205,7 @@ A month holds $g$ biological generations, a different number at each temperature
 
 - **Inferred parameters are defined per generation,** so that they mean the same at every temperature: $\xi$, $\varepsilon^A$ and $\kappa$.
 - **Assumptions:** within a month, the temperature is that month's, and the population is in its stable age distribution.
+- **In a patch,** the conversions use the patch's $g$ and $R$ (6a). The table's "exact" holds when all the patch's pixels have the same temperature; otherwise the conversions are approximations.
 - **When a month is exactly one generation,** $g = 1$ and every row reduces to the per-generation model of the sister repository.
 
 ### Dispersal: creep and jump
@@ -207,7 +221,7 @@ Dispersal is split into two processes by **what the human mobility data can reso
   - **Borders:** creep ignores unit and country borders on purpose.
   - **Adults only, for now.** This is a stated limitation: the juvenile share of creep cannot be identified, which is not the same as being absent.
 
-**Only mated females disperse.** The model has no juvenile stage to move. Its nearest quantity, the adults expected at the next census before density dependence ($J$, 15), is a month's descendants, so moving it would not convert carriage to the month: from crowded patches it would be overstated, by up to about 12 times. Their carriage by people is absorbed into the adult jump rate $\varepsilon^A$, which therefore means carriage of all stages, expressed per mated female ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9#issuecomment-7573968458)). The sister repository, whose step is one generation, keeps juvenile dispersal.
+**Only mated females disperse.** The model has no juvenile stage to move. Its nearest quantity, the adults expected at the next census before density dependence ($J$, 15), is a month's descendants, so moving it would not convert carriage to the month: from crowded patches it would be overstated, by up to about 10 times. Their carriage by people is absorbed into the adult jump rate $\varepsilon^A$, which therefore means carriage of all stages, expressed per mated female ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9#issuecomment-7573968458)). The sister repository, whose step is one generation, keeps juvenile dispersal.
 
 Dispersing females do not die on the way. (In the sister model's notation, journey survival is $S^A = 1$.) Their survival to the first batch is charged at the destination, through its $\lambda$ and $p_1$. This is a simplification. On average it is the same as charging it before dispersal, because $S$ does not depend on temperature. Only the background survival differs, so a female's output can be off by up to about 20% between a cool patch and a warm one, and by 3% or less between warm patches.
 
@@ -215,7 +229,7 @@ The ingredients of dispersal are as follows.
 
 **Habitat of a unit or country.** $L_u = \sum_{k \in u} L_k$, and the same for a destination $v$.
 
-**Creep shares.** $\chi_{\ell k,t}$ is the share of the creep kernel centred on patch $\ell$ that falls in patch $k$ in month $t$, so $\sum_k \chi_{\ell k,t} = 1$. There is no separate parameter for leaving: staying is the kernel's mass in the home patch, $\chi_{\ell\ell,t}$. The kernel's shape (Gaussian or exponential) is still to be decided. Its scale over the month is $\xi \sqrt{g_{\ell,t}}$.
+**Creep shares.** $\chi_{\ell k,t}$ is the share of the creep kernel centred on patch $\ell$ that falls in patch $k$ in month $t$, so $\sum_k \chi_{\ell k,t} = 1$. There is no separate parameter for leaving: staying is the kernel's mass in the home patch, $\chi_{\ell\ell,t}$. The kernel's shape (Gaussian or exponential) is still to be decided. Its scale over the month is $\xi \sqrt{g_{\ell,t}}$, with the patch's $g$ from (6a).
 
 **Probability of being carried.** For a mated female (superscript $A$, for adult) in patch $\ell$, over month $t$:
 
@@ -223,7 +237,7 @@ The ingredients of dispersal are as follows.
 P^A_{\ell,t} = 1 - \exp\left(-g_{\ell,t} \, \varepsilon^A \, \frac{V_{u(\ell)}}{L_{u(\ell)}}\right) \qquad\qquad (7)
 ```
 
-$V_u$ is the unit's journey volume to other units and countries. $\varepsilon^A$ is the jump rate, which is inferred. The hazard per generation, $\varepsilon^A V_u / L_u$, is proportional to journeys per unit of habitat. It is the same for every mated female in the unit, and the probability saturates at 1 as journeys increase. Over a month the hazard is multiplied by the patch's generations per month, $g_{\ell,t}$. That is the same as $1 - (1 - P)^g$, with $P$ the probability per generation.
+$V_u$ is the unit's journey volume to other units and countries. $\varepsilon^A$ is the jump rate, which is inferred. The hazard per generation, $\varepsilon^A V_u / L_u$, is proportional to journeys per unit of habitat. It is the same for every mated female in the unit, and the probability saturates at 1 as journeys increase. Over a month the hazard is multiplied by the patch's generations per month, $g_{\ell,t}$ (6a). That is the same as $1 - (1 - P)^g$, with $P$ the probability per generation.
 
 **Route shares.** $q_{uv}$ is the share of unit $u$'s journey volume that goes to destination $v$, so $\sum_{v \neq u} q_{uv} = 1$.
 
@@ -239,7 +253,7 @@ where $`[k \in v]`$ is 1 if patch $k$ lies in destination $v$ and 0 otherwise. T
 
 Each row of (8) sums to 1. The simulation does not apply this matrix directly. It draws individuals as in (10)–(14), which have these expected shares plus extra variation.
 
-**Computing.** The ingredients are built once per landscape. Only the parts that depend on parameters ($\chi$ on $\xi$; $L$ and the landing shares on $\zeta$; $P$ on $\varepsilon^A$ and $\zeta$) are updated for each parameter draw. Both $\chi$ and $P$ also depend on $g$, so they have up to 12 versions, one per calendar month ([#8](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/8)). The full dispersal design and its open decisions are in [#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9).
+**Computing.** The ingredients are built once per landscape. Only the parts that depend on parameters ($\chi$ on $\xi$; $L$ and the landing shares on $\zeta$; $P$ on $\varepsilon^A$ and $\zeta$) are updated for each parameter draw. Both $\chi$ and $P$ also depend on the patch's $g$ (6a), so they have up to 12 versions, one per calendar month, and they change with $s_J$ and $\zeta$ too ([#8](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/8)). The full dispersal design and its open decisions are in [#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9).
 
 ### The update from one month to the next
 
@@ -324,7 +338,7 @@ Density dependence comes from larvae competing for larval habitat. The model doe
 
 $\hat N_{k,t}$ is the number of adults at the next census, before sex assignment. The share of $J_{k,t}$ that is kept falls as $J_{k,t}$ grows. The expected number kept, $J_{k,t} / (1 + \alpha_{k,t} J_{k,t})$, rises with $J_{k,t}$ but never exceeds $1 / \alpha_{k,t}$. The density-dependence coefficient $\kappa$, defined per generation, is inferred. It is divided by the patch's larval habitat $L_k$ because that is the habitat larvae compete for: density dependence is weaker where there is more habitat, so, other things being equal, patches with more habitat hold more mosquitoes.
 
-**Conversion to the month.** $\kappa / L_k$ is the strength of density dependence in one generation. A month holds several generations, each with its own density dependence, and Beverton–Holt steps compose exactly into one Beverton–Holt step. So the month's strength is the generation's times $(1 - 1/\Lambda_{k,t})/(1 - 1/R_{k,t})$, where $\Lambda_{k,t}$ is the monthly growth factor (18) and $R_{k,t}$ the patch's net reproductive number (3).
+**Conversion to the month.** $\kappa / L_k$ is the strength of density dependence in one generation. A month holds several generations, each with its own density dependence, and Beverton–Holt steps compose exactly into one Beverton–Holt step. So the month's strength is the generation's times $(1 - 1/\Lambda_{k,t})/(1 - 1/R_{k,t})$, where $\Lambda_{k,t}$ is the monthly growth factor (18) and $R_{k,t}$ the patch's net reproductive number (6a).
 - **Size of the factor:** 1.00–1.07 at 20–32 °C when $s_J = 1$, 1.00–1.74 when $s_J = 0.1$, and 0.23–0.49 at 16 °C. It tends to $g$ as $R$ tends to 1.
 - **The equilibrium is the generation model's.** In constant conditions, without dispersal or noise, a patch settles at $(1 - \sigma)(1 - 1/R_{k,t}) L_k / \kappa$ mated females, whatever the step length.
 
@@ -445,11 +459,11 @@ Statuses marked "open" are still to be decided.
 | $p_{LA}(T)$, $D_J(T)$ | Lab survival from first instar to adult, $\mathrm{DAS}^{1/\mathrm{MDR}}$, and its duration, $1/\mathrm{MDR}$ (3), (4) | 0 to 1; days | $T$ | derived |
 | $D_E(T)$ | Duration of the egg stage, $0.19 D_J$ (4); the share 0.19 is fixed, with 0.12 as a lever | days | $T$ | derived |
 | $s_J$ | Juvenile field survival factor: egg hatch times the field shortfall in juvenile survival (3) | 0 to 1 | — | inferred |
-| $R$ | Net reproductive number: adult daughters per newly emerged female over her life, without density dependence (3) | ≥ 0 | $c$, $m$; $k$, $t$ for a patch | derived |
+| $R$ | Net reproductive number: adult daughters per newly emerged female over her life, without density dependence (3); for a patch (6a) | ≥ 0 | $c$, $m$; $k$, $t$ for a patch | derived |
 | $r$ | Intrinsic growth rate (4) | per day | $c$, $m$ | derived |
 | $f_{c,m}$ | Effective growth of a pixel (4): expected adults, both sexes, at the next census per mated female, without density dependence | ≥ 0 | $c$, $m$ | derived |
 | $f_1$ | $f$ at $s_J = 1$ | ≥ 0 | $c$, $m$ | fixed plug-in, computed from inputs |
-| $T_g$, $g$ | Generation time, and biological generations per month (5) | days; ≥ 0 | $c$, $m$; $k$, $t$ for a patch | derived |
+| $T_g$, $g$ | Generation time, and biological generations per month (5); $g$ for a patch (6a) | days; ≥ 0 | $c$, $m$; $k$, $t$ for a patch | derived |
 | $\lambda_{k,t}$ | Effective growth of a patch (6) | ≥ 0 | $k$, $t$ | derived |
 
 **Dispersal**
@@ -539,7 +553,7 @@ The whole model description is provisional. These points are still open.
 4. **Fixed curves ignore their own uncertainty.** Only the posterior-mean life-history curves are saved ([#16](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/16)), and the saved MDR curve uses draws from one MCMC chain only ([#15](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/15)).
 5. **Are the current lab fits good enough?** Another search for recent lab studies is planned before relying on them (see "Basis for $\lambda$" under [Seasonal effective growth](#seasonal-effective-growth), and [#23](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/23)).
 6. **Monthly mean or hourly temperature.** Should $f_{c,m}$ use the monthly mean air temperature, or average over the hours of the month? This is tested in [#7](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/7).
-7. **Patch values of $R$, $g$, $p_1$ and $\theta$.** How to aggregate them from pixels to patches. Also whether to smooth $\theta$, which now steps where the nearest lab temperature changes (between 22 and 23, 26 and 27, 30 and 31, and 34 and 35 °C). Now in [#25](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/25).
+7. **Patch values of $p_1$ and $\theta$.** How to aggregate them from pixels to patches; the rule for $g$ and $R$ is decided (6a). Also whether to smooth $\theta$, which now steps where the nearest lab temperature changes (between 22 and 23, 26 and 27, 30 and 31, and 34 and 35 °C). Now in [#25](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/25).
 8. **Detection weights with the new $f$** (20). $f$ is a monthly growth factor that compounds over generations, and it depends on $s_J$, so it varies much more between pixels than abundance does. At $s_J = 1$ it is about 6 times higher at 24 °C than at 20 °C. The equilibrium abundance under (16) is proportional to $L_k (1 - 1/R_{k,t})$ instead, which differs by only 2% between those temperatures. Should the weights use something closer to abundance? Now in [#25](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/25).
 
 **Dispersal** (see [#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9))
@@ -566,6 +580,7 @@ The whole model description is provisional. These points are still open.
 **Decided since, for this repository**
 - **Effective growth from a per-cycle life table** (2)–(6), at air temperature, with field survival $S$ fixed and $s_J$ inferred in place of $\psi$. Humidity is a sensitivity analysis only ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)).
 - **Monthly steps,** with quantities defined per generation converted to the month ([Step length](#step-length)).
+- **The patch's $g$ is weighted by habitat and growth, and its $R$ is $\Lambda^{1/g}$** (6a) ([#25](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/25)).
 - **The egg stage lasts a fixed share of $D_J$,** 0.19, with 0.12 as a lever (4). Only its duration is added; egg survival is in $s_J$ ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)).
 - **The noise in the growth draw comes from survival and laying** (15). $p_1$ and $\theta$ come from the life table; nothing is fixed, inferred or fitted to a target.
 - **Mating needs only one male in the patch;** average mating failure is in $f$ (9).

@@ -26,11 +26,12 @@
 #   sigma:   share of new adults that are male
 # Returns a list of matrices, patches x 12 months: lambda, Lambda, R, g, p1, theta, alpha.
 #
-# The patch's R is Lambda^(1/g), not the habitat-weighted mean of the pixels' R. In one
+# The patch's g and R follow README Eq 6a.
+#
+# R is Lambda^(1/g), not the habitat-weighted mean of the pixels' R. In one
 # pixel, Lambda = R^g exactly (README, "Step length"), so this keeps the patch's R and
 # Lambda on the same side of 1. The weighted means of R and Lambda can fall on opposite
-# sides, which makes the month's density dependence (Eq 16) negative. How to aggregate R
-# in general is open (#25).
+# sides, which makes the month's density dependence (Eq 16) negative.
 #
 # The patch's g is the mean of the pixels' g weighted by habitat times effective growth
 # f, at this s_J. It equals d log(lambda) / d log(s_J): the generations the patch's growth

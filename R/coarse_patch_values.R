@@ -6,9 +6,10 @@
 # an area-weighted mean over the patch's pixels:
 #   - T_mean: the monthly mean air temperature, (tmax + tmin) / 2, unclamped;
 #   - f_1, g, R_1, p1, theta: each pixel's values from the effective growth
-#     lookup (#18), which clamps temperatures to 16-36 C. How to aggregate g,
-#     R, p1 and theta to patches is open (#25); the area-weighted mean is used
-#     here as one choice, the same weighting as lambda in README Eq 6;
+#     lookup (#18), which clamps temperatures to 16-36 C. These area-weighted
+#     means of g and R_1 are for the maps: the patch's g and R are defined in
+#     README Eq 6a (g_sJ below). How to aggregate p1 and theta is open (#25);
+#     the area-weighted mean is used for now;
 #   - for each s_J in s_J_values:
 #       lambda = sum_c a_c s_J^g_c f_1,c / sum_c a_c, README Eq 6 with h_c = a_c;
 #       g_sJ = sum_c a_c f_c g_c / sum_c a_c f_c, with f_c = s_J^g_c f_1,c: the mean of g
