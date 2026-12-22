@@ -13,14 +13,14 @@ cell_raster <- function(values, landscape) {
 }
 
 # Two maps side by side, saved as a PNG: the year each cell was first occupied, with the
-# simulated detections; and the adults per km2 of land in the last year.
-#   result: from simulate_first_detections(summary = TRUE)
+# simulated search outcomes; and the adults per km2 of land in the last year.
+#   result: from simulate_detections(summary = TRUE)
 map_simulation <- function(result, landscape, path) {
   world <- terra::project(geodata::world(level = 0, path = "~/build"), grid_crs)
   last_year <- landscape$years[length(landscape$years)]
-  points <- terra::project(as.matrix(result$detections[, c("x", "y")]), from = "EPSG:4326",
-                           to = grid_crs)
-  detected <- result$detections$ever_detected == 1
+  sites <- landscape$sites
+  points <- terra::project(as.matrix(sites[, c("x", "y")]), from = "EPSG:4326", to = grid_crs)
+  detected <- tapply(result$detections$found, landscape$searches$site, max)[seq_len(nrow(sites))] == 1
 
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   png(path, width = 2600, height = 1350, res = 200)
@@ -44,7 +44,7 @@ map_simulation <- function(result, landscape, path) {
   terra::lines(world, col = "#474747", lwd = 0.7)
   points(points[!detected, , drop = FALSE], pch = 1, cex = 0.5, col = "#191919")
   points(points[detected, , drop = FALSE], pch = 21, cex = 0.6, bg = "#ec4647", col = "white", lwd = 0.4)
-  legend("bottom", c("detected by the last year", "not detected"), pch = c(21, 1),
+  legend("bottom", c("searched and found", "searched, not found"), pch = c(21, 1),
          pt.bg = c("#ec4647", NA), col = c("#ec4647", "#191919"), pt.cex = 0.9, cex = 0.8,
          bty = "n", horiz = TRUE, xpd = NA, inset = c(0, -0.06))
 

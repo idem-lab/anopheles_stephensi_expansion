@@ -1,11 +1,11 @@
 # The simulator pipeline from end to end, on a small example (#32): parameter values
-# in, simulated first-detection data out.
+# in, the outcome of every recorded search for the mosquito out.
 #
 # THE OUTPUT IS NOT A RESULT. Several inputs are placeholders (R/functions/placeholder_inputs.R).
 # The script prints them, and saves the list next to the output.
 #
 # Steps:
-#   1. build the landscape: cells, climate, habitat, admin units, journeys, detection points;
+#   1. build the landscape: cells, climate, habitat, admin units, journeys, searches;
 #   2. simulate one data set, from one set of made-up parameter values, and map it;
 #   3. draw parameter sets from the placeholder prior, run them all, and save parameters and
 #      data for simulation-based inference.
@@ -18,8 +18,8 @@
 #   country boundaries from geodata::world(path = "~/build") (cached), for the maps
 # Outputs:
 #   output/landscapes/: the landscape, kept for the next run
-#   output/pipeline/example/: first_detection.RDS and .csv, in the format of the legacy
-#     output/tabular/first_detection.RDS; the parameters; the placeholders
+#   output/pipeline/example/: detections.RDS and .csv, one row per recorded search; the
+#     parameters; the placeholders
 #   output/pipeline/batch_<region>_<cell width>km/: see run_batch()
 #   output/figures/pipeline/example_<region>_<cell width>km.png
 #
@@ -48,7 +48,7 @@ inputs <- placeholder_inputs()
 example_params <- c(
   s_J = 0.3, zeta_built_volume = 0.5, zeta_tcb = -0.2, zeta_tcw = 0.2,
   xi = 10, eps_A = 1e-6, kappa = 3, intro_year = 2008.5, intro_females = 50,
-  delta_0 = qlogis(0.01), delta_1 = 1, inputs$fixed_parameters()
+  rho = 0.01, inputs$fixed_parameters()
 )
 
 print_placeholders(placeholder_table(inputs))
@@ -57,24 +57,24 @@ print_placeholders(placeholder_table(inputs))
 
 started <- proc.time()[["elapsed"]]
 landscape <- get_landscape(cell_km, region, region_name, inputs)
-cat(sprintf("\nLandscape: %d cells of %g km, %d pixels, %d admin units, %d detection points (%.1f s)\n",
+cat(sprintf("\nLandscape: %d cells of %g km, %d pixels, %d admin units, %d searches at %d sites (%.1f s)\n",
             nrow(landscape$cells), cell_km, length(landscape$pixel_cell), nrow(landscape$units),
-            nrow(landscape$points), proc.time()[["elapsed"]] - started))
+            nrow(landscape$searches), nrow(landscape$sites), proc.time()[["elapsed"]] - started))
 
 # ------------------------------------------------------------------ 2. one data set
 
-example <- simulate_first_detections(example_params, landscape, seed, summary = TRUE)
+example <- simulate_detections(example_params, landscape, seed, summary = TRUE)
 
 dir <- "output/pipeline/example"
 dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-saveRDS(example$detections, file.path(dir, "first_detection.RDS"))
-write.csv(example$detections, file.path(dir, "first_detection.csv"), row.names = FALSE)
+saveRDS(example$detections, file.path(dir, "detections.RDS"))
+write.csv(example$detections, file.path(dir, "detections.csv"), row.names = FALSE)
 write.csv(data.frame(parameter = names(example_params), value = example_params),
           file.path(dir, "parameters.csv"), row.names = FALSE)
 write.csv(landscape$placeholders, file.path(dir, "placeholders.csv"), row.names = FALSE)
 
-cat(sprintf("\nExample: %d months in %.1f s; %d of %d points detected\n", example$months,
-            sum(example$seconds), sum(example$detections$ever_detected), nrow(example$detections)))
+cat(sprintf("\nExample: %d months in %.1f s; %d of %d searches find it\n", example$months,
+            sum(example$seconds), sum(example$detections$found), nrow(example$detections)))
 print(example$summary$annual, row.names = FALSE, digits = 4)
 print(example$summary$country, row.names = FALSE)
 

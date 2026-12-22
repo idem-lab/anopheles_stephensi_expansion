@@ -7,7 +7,7 @@
 #      right variance, whatever g is
 #   3. the run: with creep and jumps off it is simulate_growth(), exactly; the same seed gives
 #      the same result; no missing or negative values
-#   4. detection: weights sum to 1 over a cell; draws match Eqs 21-22, censoring included
+#   4. detection: weights sum to 1 over a cell; search outcomes match Eqs 21-22
 #   5. a batch from the prior on a small region, with failures recorded
 #   6. runs over the whole of Africa, with run times (only with --africa)
 #
@@ -39,7 +39,7 @@ largest <- function(x) sprintf("largest difference %.2g", max(abs(x)))
 # made-up values with every process switched on
 params <- c(s_J = 0.3, zeta_built_volume = 0.5, zeta_tcb = -0.2, zeta_tcw = 0.2, xi = 10,
             eps_A = 1e-5, kappa = 3, intro_year = 2008.5, intro_females = 50,
-            delta_0 = qlogis(0.01), delta_1 = 1, group_size = 30)
+            rho = 0.01, group_size = 30)
 with_values <- function(...) replace(params, names(c(...)), c(...))
 
 horn <- get_landscape(50, horn_iso3, "horn", inputs)
@@ -52,9 +52,9 @@ fine <- get_landscape(25, horn_iso3, "horn", inputs)
 total_L <- sapply(list(horn, coarse, fine), function(l) sum(values_for_draw(as.list(params), l)$L))
 passed("250, 50 and 25 km grids hold the same habitat", max(abs(total_L / total_L[1] - 1)) < 1e-12,
        sprintf("%d, %d and %d cells", nrow(coarse$cells), nrow(horn$cells), nrow(fine$cells)))
-passed("the same detection points, in the same order",
-       identical(horn$points[c("x", "y", "type")], fine$points[c("x", "y", "type")]) &&
-         identical(horn$points[c("x", "y", "type")], coarse$points[c("x", "y", "type")]))
+passed("the same searches, in the same order",
+       identical(observed_detections(horn), observed_detections(fine)) &&
+         identical(observed_detections(horn), observed_detections(coarse)))
 passed("each 25 km cell lies in one 50 km cell", {
   cell_50 <- horn$pixel_cell[match(fine$pixel_id, horn$pixel_id)]
   all(tapply(cell_50, fine$pixel_cell, function(v) length(unique(v))) == 1)
@@ -71,11 +71,11 @@ passed("routes match a small example worked out by hand",
          identical(toy$share[1, ], c(0.75, 0.25)) && identical(toy$split[1, ], c(0.75, 1)) &&
          identical(toy$destinations[["A"]], 1:3))
 small <- get_landscape(50, c("DJI", "ERI"), "small", inputs)
-key <- function(l) paste(l$points$x, l$points$y)
+key <- function(l) paste(l$sites$x, l$sites$y)
 both <- match(key(small), key(horn))
 passed("a smaller region is a cut-out of a larger one", !anyNA(both) &&
-         identical(unname(small$covariates[small$points$pixel, ]),
-                   unname(horn$covariates[horn$points$pixel[both], ])))
+         identical(unname(small$covariates[small$sites$pixel, ]),
+                   unname(horn$covariates[horn$sites$pixel[both], ])))
 
 # patch values against the test ground's, where habitat is area and every pixel is African
 africa_250 <- get_landscape(250, africa_iso3, "africa", inputs)
@@ -107,14 +107,14 @@ swapped$climate <- function(pixels, years) {
   list(source_year = rep(2025, n), temperature = c(rep(one$temperature, n - 1), list(cold)),
        index = seq_len(n))
 }
-swapped$years <- function() 2020:2022
+swapped$years <- function() 2012:2022      # the first recorded search is in 2012
 own_climate <- build_landscape(250, c("DJI", "ERI"), swapped)
 swapped_values <- values_for_draw(as.list(params), own_climate)$climate
 same_years <- values_for_draw(as.list(params), build_landscape(250, c("DJI", "ERI"), inputs))$climate
 passed("an input can be swapped, with a climate for each year",
-       length(swapped_values) == 3 && identical(swapped_values[[2]], same_years[[1]]) &&
-         all(swapped_values[[3]]$Lambda < 1) &&
-         simulate_first_detections(with_values(intro_year = 2020), own_climate, 1)$months == 36)
+       length(swapped_values) == 11 && identical(swapped_values[[2]], same_years[[1]]) &&
+         all(swapped_values[[11]]$Lambda < 1) &&
+         simulate_detections(with_values(intro_year = 2012), own_climate, 1)$months == 132)
 passed("a swapped input drops off the list of placeholders",
        setequal(setdiff(horn$placeholders$input, own_climate$placeholders$input), c("climate", "years")))
 
@@ -190,26 +190,33 @@ passed("without dispersal, the population is simulate_growth()'s, exactly",
 passed("without dispersal, only the introduction cell is occupied",
        all(spread$annual$occupied_cells <= 1))
 
-one <- simulate_first_detections(params, horn, 11, summary = TRUE)
-again <- simulate_first_detections(params, horn, 11, summary = TRUE)
-other <- simulate_first_detections(params, horn, 12, summary = TRUE)
+one <- simulate_detections(params, horn, 11, summary = TRUE)
+again <- simulate_detections(params, horn, 11, summary = TRUE)
+other <- simulate_detections(params, horn, 12, summary = TRUE)
 same_parts <- c("detections", "summary", "months")
 passed("the same seed gives the same result", identical(one[same_parts], again[same_parts]))
 passed("with or without the summary",
-       identical(one$detections, simulate_first_detections(params, horn, 11)$detections))
+       identical(one$detections, simulate_detections(params, horn, 11)$detections))
 passed("another seed gives another result", !identical(one$detections, other$detections))
 in_parallel <- run_parameters(rbind(params, params), horn, seed = 10, cores = 2)
 passed("a parallel run gives the same result as a direct one",
-       all(in_parallel$year_first_detected[1, ] == one$detections$year_first_detected))
-passed("the format is that of first_detection.RDS",
-       identical(names(one$detections), c("x", "y", "native", "year_first_detected", "ever_detected")) &&
-         nrow(one$detections) == nrow(horn$points) && !anyNA(one$detections))
+       all(in_parallel$found[1, ] == one$detections$found))
+passed("simulated and observed data have the same format, search by search",
+       identical(one$detections[c("x", "y", "country", "year")],
+                 observed_detections(horn)[c("x", "y", "country", "year")]) &&
+         all(one$detections$found %in% 0:1))
+
+# the recorded searches against R/data_preparation.R, which reads the same file on its own
+searches <- read_searches()
 prepared <- readRDS("output/tabular/first_detection.RDS")
-sites <- read_detection_sites(censor_year = 2022)
-row <- match(paste(sites$x, sites$y), paste(prepared$x, prepared$y))
-passed("the African sites and their first years match R/data_preparation.R", !anyNA(row) &&
-         all(sites$year_first_detected == prepared$year_first_detected[row]) &&
-         all(sites$ever_detected == prepared$ever_detected[row]), sprintf("%d sites", nrow(sites)))
+site <- paste(searches$x, searches$y)
+first_found <- tapply(ifelse(searches$found == 1, searches$year, Inf), site, min)
+row <- match(names(first_found), paste(prepared$x, prepared$y))
+passed("sites and first detections match R/data_preparation.R", !anyNA(row) &&
+         all(is.finite(first_found) == (prepared$ever_detected[row] == 1)) &&
+         all((first_found == prepared$year_first_detected[row])[is.finite(first_found)]),
+       sprintf("%d searches at %d sites; %d find it", nrow(searches), length(first_found),
+               sum(searches$found)))
 
 # ------------------------------------------------------------------ 4. detection
 
@@ -217,24 +224,28 @@ cat("4. Detection\n")
 # the weights over every pixel of the introduction cell
 in_cell <- which(horn$pixel_cell == horn$intro_cell)
 probe <- horn
-probe$points <- data.frame(pixel = in_cell, cell = horn$intro_cell)
+probe$sites <- data.frame(pixel = in_cell, cell = horn$intro_cell)
 weight <- values_for_draw(as.list(params), probe)$climate[[1]]$weight
 passed("detection weights sum to 1 over a cell's pixels", max(abs(colSums(weight) - 1)) < 1e-12,
        sprintf("%d pixels", length(in_cell)))
-A <- matrix(c(0, 5, 20), 60000, 3, byrow = TRUE)
-probability <- annual_detection_probability(A, e = 2, delta_0 = -3, delta_1 = 0.5)
-rho <- 1 / (1 + exp(-(-3 + 0.5 * log(3))))
-by_hand <- 1 - exp(-rho * c(0, 5, 20))
-passed("the annual probability is Eq 21", max(abs(probability[1, ] - by_hand)) < 1e-12)
-first <- with_seed(3, draw_first_detections(probability, 2020:2022))
-share <- c(mean(first$ever_detected == 1 & first$year_first_detected == 2021),
-           mean(first$ever_detected == 1 & first$year_first_detected == 2022),
-           mean(first$ever_detected == 0 & first$year_first_detected == 2022))
-right <- c(by_hand[2], (1 - by_hand[2]) * by_hand[3], (1 - by_hand[2]) * (1 - by_hand[3]))
-passed("first years and censoring match Eq 22", abs(sum(share) - 1) < 1e-12 &&
-         max(abs(share - right)) < 0.01, largest(share - right))
-passed("a point with more earlier detections (e) is found more easily",
-       annual_detection_probability(5, 10, -3, 1) > annual_detection_probability(5, 0, -3, 1))
+# three sites with 0, 5 and 20 adults in 2021, and a different number in every other year
+A <- cbind(c(50, 50, 0), c(0, 5, 20), c(50, 0, 50))
+by_hand <- 1 - exp(-0.08 * c(0, 5, 20))
+passed("the chance that a search finds it is Eq 21",
+       max(abs(detection_probability(A[, 2], 0.08) - by_hand)) < 1e-12)
+asked <- data.frame(site = rep(1:3, 40000), year = 2021)
+outcomes <- with_seed(3, draw_search_outcomes(A, 0.08, asked, 2020:2022))
+share <- as.numeric(tapply(outcomes, asked$site, mean))
+passed("a search sees only its own site and year (Eq 22)", share[1] == 0 &&
+         max(abs(share - by_hand)) < 0.01, largest(share - by_hand))
+
+# an introduction in 2019, later than some searches, with adults easy to find
+late <- simulate_detections(with_values(intro_year = 2019, xi = 30, rho = 1), horn, 21)$detections
+passed("searches before the introduction find nothing",
+       sum(late$year < 2019) > 0 && all(late$found[late$year < 2019] == 0) &&
+         sum(late$found[late$year >= 2019]) > 0,
+       sprintf("0 of %d before, %d of %d after", sum(late$year < 2019),
+               sum(late$found[late$year >= 2019]), sum(late$year >= 2019)))
 
 # ------------------------------------------------------------------ 5. a batch
 
@@ -244,18 +255,12 @@ batch <- run_batch(100, horn, inputs, seed = 5000, cores = cores,
 print_batch(batch)
 done <- batch$runs$finished
 passed("under 5% of runs fail", mean(!done) < 0.05)
-passed("no missing data in finished runs", !anyNA(batch$year_first_detected[done, ]) &&
-         !anyNA(batch$ever_detected[done, ]) && !anyNA(batch$parameters_unbounded))
-passed("points never detected are censored at the last year",
-       all(batch$year_first_detected[done, ][batch$ever_detected[done, ] == 0] == max(horn$years)))
-passed("nothing is detected before the introduction", {
-  detected <- batch$ever_detected == 1
-  all((batch$year_first_detected >= floor(batch$parameters[, "intro_year"]))[detected])
-})
+passed("no missing data in finished runs", !anyNA(batch$found[done, ]) &&
+         !anyNA(batch$parameters_unbounded))
 bad <- rbind(params, with_values(kappa = -1), with_values(s_J = NaN))
 broken <- run_parameters(bad, horn, seed = 1, cores = 2)
 passed("a run that fails is recorded, and the others go on",
-       identical(broken$runs$finished, c(TRUE, FALSE, FALSE)) && all(is.na(broken$ever_detected[2:3, ])),
+       identical(broken$runs$finished, c(TRUE, FALSE, FALSE)) && all(is.na(broken$found[2:3, ])),
        paste(broken$runs$error[2:3], collapse = "; "))
 
 # ------------------------------------------------------------------ 6. Africa
@@ -269,9 +274,9 @@ if (africa) {
   get_landscape(50, africa_iso3, "africa", inputs)
   start <- clock()
   landscape <- get_landscape(50, africa_iso3, "africa", inputs)
-  cat(sprintf(", %.1f s to read back; %d cells, %d pixels, %d units, %d points, %s in memory\n",
+  cat(sprintf(", %.1f s to read back; %d cells, %d pixels, %d units, %d searches, %s in memory\n",
               clock() - start, nrow(landscape$cells), length(landscape$pixel_cell),
-              nrow(landscape$units), nrow(landscape$points),
+              nrow(landscape$units), nrow(landscape$searches),
               format(object.size(landscape), units = "MB")))
   runs <- rbind(
     "slow creep, few jumps" = with_values(xi = 10, eps_A = 1e-6, intro_year = 2000),
@@ -280,7 +285,7 @@ if (africa) {
     "low growth" = with_values(s_J = 0.12, intro_year = 2000)
   )
   report <- lapply(seq_len(nrow(runs)), function(i) {
-    r <- simulate_first_detections(runs[i, ], landscape, seed = 100 + i, summary = TRUE)
+    r <- simulate_detections(runs[i, ], landscape, seed = 100 + i, summary = TRUE)
     map_simulation(r, landscape, sprintf("output/figures/pipeline/africa_50km_%d.png", i))
     last <- r$summary$annual[nrow(r$summary$annual), ]
     data.frame(run = rownames(runs)[i], months = r$months, seconds_draw = r$seconds[["draw"]],
@@ -289,7 +294,7 @@ if (africa) {
                seconds_detection = r$seconds[["detection"]],
                occupied_million_km2 = last$occupied_km2 / 1e6, million_adults = last$mean_adults / 1e6,
                countries = sum(!is.na(r$summary$country$arrival_year)),
-               points_detected = sum(r$detections$ever_detected))
+               searches_found = sum(r$detections$found))
   })
   report <- do.call(rbind, report)
   print(report, digits = 3, row.names = FALSE)

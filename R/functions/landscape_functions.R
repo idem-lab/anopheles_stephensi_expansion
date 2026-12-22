@@ -9,7 +9,7 @@
 # parallel runs.
 #
 # Everything that describes the world is defined on the TerraClimate pixels (climate,
-# habitat, admin units, detection points) and then summed to cells, so that landscapes with
+# habitat, admin units, search sites) and then summed to cells, so that landscapes with
 # different cell widths describe the same world. Every pixel is kept: unlike
 # R/coarse_grid.R, no cell is dropped for having little land.
 
@@ -75,29 +75,25 @@ largest_share <- function(cell, group, weight) {
   groups[group_of[first]]
 }
 
-# ------------------------------------------------------------------ detection sites
+# ------------------------------------------------------------------ recorded searches
 
-# The WHO MTM sites in Africa, one row per location, in the columns of first_detection.RDS
-# (R/data_preparation.R) plus the country. It follows that script's rules.
-read_detection_sites <- function(censor_year,
-                                 path = "data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx") {
+# The recorded searches for An. stephensi in Africa, from the WHO MTM file: one row per site
+# and year with a record (README, "Detection").
+#   x, y, country: the site
+#   year:          the year the search started
+#   found:         1 if any record of that site and year found it, 0 if none did
+read_searches <- function(path = "data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx") {
   records <- as.data.frame(readxl::read_xlsx(path, sheet = "Data"))
   codes <- geodata::country_codes()
   records$country <- codes$ISO3[match(records$ISO2, codes$ISO2)]
   records <- records[records$country %in% africa_iso3, ]
-  stopifnot(!any(records$INVASIVE_STATUS == "native"))
-  found <- records$INVASIVE_STATUS != "not found"
-  x <- as.numeric(records$LONGITUDE)
-  y <- as.numeric(records$LATITUDE)
-  stopifnot(!anyNA(records$YEAR_START[found]), !anyNA(x), !anyNA(y))
-
-  site <- paste(x, y)
-  first <- !duplicated(site)
-  year <- tapply(ifelse(found, records$YEAR_START, Inf), site, min)[site[first]]
-  data.frame(x = x[first], y = y[first], native = FALSE,
-             year_first_detected = as.numeric(ifelse(is.finite(year), year, censor_year)),
-             ever_detected = as.numeric(is.finite(year)),
-             country = records$country[first])
+  stopifnot(records$INVASIVE_STATUS %in% c("invasive", "not found"))
+  searches <- data.frame(x = as.numeric(records$LONGITUDE), y = as.numeric(records$LATITUDE),
+                         country = records$country, year = as.numeric(records$YEAR_START),
+                         found = as.numeric(records$INVASIVE_STATUS == "invasive"))
+  stopifnot(!anyNA(searches))
+  searches <- aggregate(found ~ x + y + country + year, searches, max)
+  searches[order(searches$year, searches$country, searches$x, searches$y), ]
 }
 
 # The pixel of each point: the one that contains it, or else the nearest within 50 km, as in
@@ -215,18 +211,14 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
   all_units$country <- pixels$country[match(all_units$unit, pixels$unit)]
   journeys <- inputs$journeys(all_units)
 
-  sites <- read_detection_sites(max(years))
-  background <- inputs$background_points(pixels)
-  points <- rbind(
-    data.frame(type = "site", sites[c("x", "y", "native", "year_first_detected", "ever_detected")]),
-    data.frame(type = "background", background[c("x", "y")], native = FALSE,
-               year_first_detected = max(years), ever_detected = 0)
-  )
-  points$pixel <- find_pixel(points, pixels, raster)
-  points$country <- pixels$country[points$pixel]
-  points$pixel_cell <- pixels$cell[points$pixel]
-  too_far <- is.na(points$pixel)
-  points <- points[!too_far & points$country %in% region, ]
+  searches <- read_searches()
+  stopifnot(searches$year %in% years)
+  searches$pixel <- find_pixel(searches, pixels, raster)
+  too_far <- is.na(searches$pixel)
+  # the site's land may lie across a border from its record, so the pixel's country decides
+  searches$country <- pixels$country[searches$pixel]
+  searches$pixel_cell <- pixels$cell[searches$pixel]
+  searches <- searches[!too_far & searches$country %in% region, ]
 
   site <- inputs$introduction_site()
   site <- find_pixel(data.frame(x = site[["lon"]], y = site[["lat"]]), pixels, raster)
@@ -291,14 +283,17 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
   stopifnot(identical(colnames(covariates), c("built_volume", "tcb", "tcw")),
             nrow(covariates) == nrow(pixels), !anyNA(covariates))
 
-  # ---- detection points
+  # ---- searches
 
-  points$pixel <- match(points$pixel_cell, pixels$cell)
-  points$cell <- cell[points$pixel]
-  points$pixel_cell <- NULL
-  points$e <- inputs$detection_density(points)
-  rownames(points) <- NULL
-  stopifnot(!anyNA(points), points$e >= 0)
+  searches$pixel <- match(searches$pixel_cell, pixels$cell)
+  searches$cell <- cell[searches$pixel]
+  searches$pixel_cell <- NULL
+  rownames(searches) <- NULL
+  stopifnot(!anyNA(searches))
+  first <- !duplicated(searches[c("x", "y")])
+  sites <- searches[first, c("x", "y", "country", "pixel", "cell")]
+  rownames(sites) <- NULL
+  searches$site <- match(paste(searches$x, searches$y), paste(sites$x, sites$y))
 
   list(
     cell_km = cell_km, region = region, years = years,
@@ -315,8 +310,10 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
     covariates = covariates,          # pixels x habitat covariates
     growth = growth,                  # one growth_table() per climate year; p1, theta by cell
     climate_index = climate$index,    # the element of growth each simulated year uses
-    points = points,                  # detection points, with the observed first detections
-    points_too_far = sum(too_far),    # points over 50 km from land, dropped
+    sites = sites,                    # the places that were searched
+    searches = searches,              # one row per site and year searched: site is the row in
+                                      # sites, and found is the observed outcome
+    searches_too_far = sum(too_far),  # searches over 50 km from land, dropped
     intro_cell = cell[match(site, pixels$cell)],
     placeholders = placeholder_table(inputs)
   )

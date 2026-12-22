@@ -1,8 +1,8 @@
-# The simulator: from a named vector of parameters, a landscape and a seed to a data set of
-# first detections (README, "Model description"; #32).
+# The simulator: from a named vector of parameters, a landscape and a seed to the outcome of
+# every recorded search for the mosquito (README, "Model description"; #32).
 #
 # Nothing is read when this file is sourced. The top-level function is
-# simulate_first_detections(). It needs landscape_functions.R (the landscape),
+# simulate_detections(). It needs landscape_functions.R (the landscape),
 # growth_simulation_functions.R (the monthly update), dispersal_functions.R (creep shares
 # and movement in groups) and effective_growth_functions.R, all in R/functions.
 #
@@ -14,7 +14,7 @@ provisional_rules <- function() {
     rule("detection weights use habitat times effective growth (Eq 20)", "#25"),
     rule("the creep kernel is Gaussian, and xi is its sd along each axis", "#9 decision 1"),
     rule("a cell belongs to the country, then the unit, with most of its land", "#9 decision 4"),
-    rule("every detection point can be detected in every year, searched or not (under review)", "#32")
+    rule("searches outside Ethiopia and Eritrea are used as recorded, though no failed ones are", "#22")
   )
 }
 
@@ -29,10 +29,10 @@ provisional_rules <- function() {
 #   intro_year:     time of the introduction, as a decimal year. It happens at the start of
 #                   the month this falls in
 #   intro_females:  females that arrive, rounded; as many males arrive with them
-#   delta_0, delta_1: detection (Eq 21)
+#   rho:            detection rate per adult at the site, per search, between 0 and 1 (Eq 21)
 #   group_size:     females that are carried together, B in Eqs 10 and 12; 1 or more
 parameter_names <- c("s_J", "zeta_built_volume", "zeta_tcb", "zeta_tcw", "xi", "eps_A", "kappa",
-                     "intro_year", "intro_females", "delta_0", "delta_1", "group_size")
+                     "intro_year", "intro_females", "rho", "group_size")
 
 # Check the parameters and return them as a list.
 check_parameters <- function(params, landscape) {
@@ -47,7 +47,7 @@ check_parameters <- function(params, landscape) {
   end <- landscape$years[length(landscape$years)] + 1
   ok <- c(s_J = p$s_J > 0 && p$s_J <= 1, xi = p$xi >= 0, eps_A = p$eps_A >= 0,
           kappa = p$kappa > 0, intro_year = p$intro_year >= first && p$intro_year < end,
-          intro_females = round(p$intro_females) >= 0, delta_1 = p$delta_1 >= 0,
+          intro_females = round(p$intro_females) >= 0, rho = p$rho > 0 && p$rho <= 1,
           group_size = p$group_size >= 1)
   if (!all(ok)) stop("out of range: ", paste(names(ok)[!ok], collapse = ", "))
   p
@@ -60,7 +60,7 @@ check_parameters <- function(params, landscape) {
 #   L:       habitat of each cell, km2 (Eq 1)
 #   climate: for each climate year, matrices of cells x 12 months: lambda, Lambda, R, g, p1,
 #            theta and alpha, as patch_month_values() returns them, plus P, the chance of being
-#            carried (Eq 7), and weight, points x 12, the detection weights (Eq 20)
+#            carried (Eq 7), and weight, search sites x 12, the detection weights (Eq 20)
 #   creep:   from creep_table(), or NULL if creep is off
 values_for_draw <- function(p, landscape) {
   cell <- landscape$pixel_cell
@@ -69,19 +69,19 @@ values_for_draw <- function(p, landscape) {
   L <- sum_by_cell(h, cell)[, 1]
   L_unit <- as.numeric(rowsum(L, landscape$unit_of_cell))
   sigma <- landscape$sigma
-  at_points <- landscape$points$pixel
+  at_sites <- landscape$sites$pixel
 
   climate <- lapply(landscape$growth, function(tab) {
     f <- effective_growth_at(tab$f_1, tab$g, p$s_J)            # by temperature and month
     lambda <- g <- matrix(0, length(L), 12)
-    weight <- matrix(0, length(at_points), 12)
+    weight <- matrix(0, length(at_sites), 12)
     for (m in 1:12) {
       row <- tab$row[, m]
       fh <- f[row, m] * h
       sums <- sum_by_cell(cbind(fh, fh * tab$g[row, m]), cell)
       lambda[, m] <- sums[, 1] / L                             # Eq 6
       g[, m] <- sums[, 2] / sums[, 1]                          # Eq 6a
-      weight[, m] <- fh[at_points] / sums[landscape$points$cell, 1]    # Eq 20
+      weight[, m] <- fh[at_sites] / sums[landscape$sites$cell, 1]    # Eq 20
     }
     Lambda <- (1 - sigma) * lambda                             # Eq 18
     hazard <- p$eps_A * (landscape$routes$V / L_unit)[landscape$unit_of_cell]
@@ -268,7 +268,7 @@ expected_shares <- function(p, draw, values, m, landscape) {
 
 # Run the population from the introduction to the end of the last year.
 # Returns a list:
-#   A:           detection points x years, the year's mean number of adults at the point
+#   A:           search sites x years, the year's mean number of adults at the site
 #                (Eqs 20, 21). Months before the introduction count as 0
 #   annual:      for each year, the land area and number of cells that held an adult at the
 #                start of any month, and the mean number of adults over the year's months
@@ -278,11 +278,11 @@ expected_shares <- function(p, draw, values, m, landscape) {
 simulate_spread <- function(p, draw, landscape) {
   years <- landscape$years
   n_cells <- nrow(landscape$cells)
-  at_points <- landscape$points$cell
+  at_sites <- landscape$sites$cell
   first_month <- floor((p$intro_year - years[1]) * 12 + 1e-9)    # months from the start, from 0
   founders <- round(p$intro_females)
 
-  A <- matrix(0, length(at_points), length(years))
+  A <- matrix(0, length(at_sites), length(years))
   annual <- data.frame(year = years, occupied_km2 = 0, occupied_cells = 0, mean_adults = 0)
   arrival <- rep(NA_real_, n_cells)
   last_adults <- numeric(n_cells)
@@ -305,7 +305,7 @@ simulate_spread <- function(p, draw, landscape) {
       here <- N > 0
       occupied <- occupied | here
       arrival[here & is.na(arrival)] <- years[y] + (m - 1) / 12
-      A[, y] <- A[, y] + N[at_points] * values$weight[, m] / 12
+      A[, y] <- A[, y] + N[at_sites] * values$weight[, m] / 12
       annual$mean_adults[y] <- annual$mean_adults[y] + sum(N) / 12
       if (y == length(years)) last_adults <- last_adults + N / 12
 
@@ -323,40 +323,34 @@ simulate_spread <- function(p, draw, landscape) {
 
 # ------------------------------------------------------------------ detection (Eqs 21-22)
 
-# The chance of at least one detection at each point in each year.
-annual_detection_probability <- function(A, e, delta_0, delta_1) {
-  rho <- plogis(delta_0 + delta_1 * log1p(e))
-  1 - exp(-rho * A)
-}
+# The chance that a search finds the mosquito, given the year's mean number of adults at the
+# site.
+detection_probability <- function(A, rho) 1 - exp(-rho * A)
 
-# First detections, right-censored at the last year.
-# Returns year_first_detected (the last year if never detected) and ever_detected (0 or 1).
-draw_first_detections <- function(probability, years) {
-  D <- matrix(rbinom(length(probability), 1, probability), nrow(probability))
-  ever <- rowSums(D) > 0
-  first <- max.col(D, ties.method = "first")
-  data.frame(year_first_detected = ifelse(ever, years[first], years[length(years)]),
-             ever_detected = as.numeric(ever))
+# The outcome of each recorded search: 1 if it finds the mosquito, 0 if not.
+#   A: search sites x years, from simulate_spread()
+draw_search_outcomes <- function(A, rho, searches, years) {
+  at_search <- A[cbind(searches$site, match(searches$year, years))]
+  rbinom(nrow(searches), 1, detection_probability(at_search, rho))
 }
 
 # ------------------------------------------------------------------ top level
 
-# Simulate one data set of first detections.
+# Simulate the outcome of every recorded search.
 #   params:    named vector, see parameter_names
 #   landscape: from get_landscape()
 #   seed:      one number. The same params, landscape and seed give the same result
 #   summary:   also return what happened, for comparing grids (#29)
 # Returns a list:
-#   detections: one row per detection point, in the order of landscape$points, with the
-#               columns of the legacy first_detection.RDS: x, y, native, year_first_detected,
-#               ever_detected
+#   detections: one row per recorded search, in the order of landscape$searches: x, y,
+#               country, year and found (0 or 1)
 #   summary:    NULL, or a list:
 #     annual:      occupied area, occupied cells and mean adults by year
 #     country:     by country, the first year it held an adult, NA if it never did
 #     arrival, last_adults: by cell, see simulate_spread()
 #   seconds:    run time: the draw's values, the months, the detections
 #   months:     months simulated
-simulate_first_detections <- function(params, landscape, seed, summary = FALSE) {
+simulate_detections <- function(params, landscape, seed, summary = FALSE) {
   p <- check_parameters(params, landscape)
   clock <- function() proc.time()[["elapsed"]]
   start <- clock()
@@ -365,10 +359,9 @@ simulate_first_detections <- function(params, landscape, seed, summary = FALSE) 
   with_seed(seed, {
     spread <- simulate_spread(p, draw, landscape)
     after_spread <- clock()
-    probability <- annual_detection_probability(spread$A, landscape$points$e, p$delta_0, p$delta_1)
-    first <- draw_first_detections(probability, landscape$years)
+    found <- draw_search_outcomes(spread$A, p$rho, landscape$searches, landscape$years)
   })
-  if (anyNA(spread$A) || anyNA(first)) stop("missing values in the simulation")
+  if (anyNA(spread$A) || anyNA(found)) stop("missing values in the simulation")
   end <- clock()
 
   what_happened <- NULL
@@ -382,14 +375,14 @@ simulate_first_detections <- function(params, landscape, seed, summary = FALSE) 
       arrival = spread$arrival, last_adults = spread$last_adults
     )
   }
-  list(detections = data.frame(landscape$points[c("x", "y", "native")], first),
+  list(detections = data.frame(landscape$searches[c("x", "y", "country", "year")], found = found),
        summary = what_happened,
        seconds = c(draw = after_draw - start, months = after_spread - after_draw,
                    detection = end - after_spread),
        months = spread$months)
 }
 
-# The observed data in the same form, for the same points.
+# The observed data in the same form, for the same searches.
 observed_detections <- function(landscape) {
-  landscape$points[c("x", "y", "native", "year_first_detected", "ever_detected")]
+  landscape$searches[c("x", "y", "country", "year", "found")]
 }

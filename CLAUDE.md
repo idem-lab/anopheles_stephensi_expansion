@@ -10,7 +10,7 @@ What is changing is the model that does it:
 
 - **Keep (inherit) from this repo:**
   - the **microclimatic model**: the NicheMapR-based mechanistic climatic suitability, driven by the estimated life-history functions;
-  - the **detection process model**: how we observe first detections.
+  - the **detection process model**: how we observe the mosquito. It is adapted: only recorded searches count as data (#22, #32).
 - **Port in:** the **stochastic metapopulation model** from the sister repo [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim). It replaces the deterministic Beverton–Holt dynamic range model currently written in greta/greta.dynamics.
   - **Monthly steps here.** The sister model takes one step per generation. This repo runs it on monthly time steps and converts quantities defined per generation to the month (#18; the shared clock is discussed in #21).
 - **Rebuild here:** **dispersal**, as **creep** and **jump** (issue #9). This replaces both the legacy dispersal and the sister repo's dispersal matrices. Once it works here, it is ported back to the sister repo, so the two repos share one model again.
@@ -54,7 +54,8 @@ The aim is to run the model with each pixel (TerraClimate's 1/30° cells) as its
 | Component | Scripts | Status |
 |---|---|---|
 | Microclimate / mechanistic suitability | `estimate_lifehistory_parameters.R`, `map_mechanistic_suitability.R`, `functions/micro_functions.R`, `functions/lifehistory_estimation_functions.R` | **Inherited** |
-| Detection process | `data_preparation.R`, `gbif_bg.R`, `prep_detection_covariates.R`, and the observation model in `an_stephensi_suitability_spread.R` | **Inherited** |
+| Detection process | `data_preparation.R` and the observation model in `an_stephensi_suitability_spread.R` | **Adapted**: only recorded searches count (#22). The new version is in `functions/simulator_functions.R` |
+| Detection covariates | `gbif_bg.R`, `prep_detection_covariates.R` | **Legacy**: the new model uses no background points and no detection density (#22) |
 | Population dynamics + inference | `an_stephensi_suitability_spread.R` (greta dynamics + HMC), `generate_valid_inits.R`, `functions/greta_pmin.R`, `toy_spread_model.R` | **To be replaced** by the ported stochastic metapopulation model, then BayesFlow SBI |
 | Larval habitat covariates | `covariates.R`, `prep_larval_covariates.R` | **Inherited**: the legacy habitat model `~ -1 + built_volume + tcb + tcw` is the starting point (#5) |
 | Spatial units | `prepare_hexes.R` (H3 hexes) | **Replaced** by one patch per pixel (#29), with admin-1 units for jumps (#9) |
@@ -161,8 +162,8 @@ Everything below describes the repo as it is now. It is still accurate, but read
    - `climatic_rel_abund.tif` (annual mean, rescaled to 0–1).
 5. `prepare_hexes.R`: builds H3 hexes over the buffered region and keeps those containing populated areas. Writes `output/hexes.RDS`, `derived/hex_raster_lookup.tif` and `hex_raster_populated_lookup.tif`.
 6. `quick movement model for h3.R` (SEEG `movement` package): writes the hex-to-hex `output/tabular/{radiation,gravity,distance}_matrix.RDS`.
-7. `data_preparation.R` *[detection, inherited]*: turns the WHO MTM invasive-species `.xlsx` into `output/tabular/first_detection.RDS` (one row per location, with `year_first_detected`, `ever_detected` and `native`).
-8. `gbif_bg.R` *[detection, inherited]*: produces GBIF background points (`output/tabular/bg_moz_many_<date>.RDS`). These feed `prep_detection_covariates.R` → `derived/an_stephensi_detection_density.tif`. The date in the filename is hard-coded where the file is read.
+7. `data_preparation.R` *[detection]*: turns the WHO MTM invasive-species `.xlsx` into `output/tabular/first_detection.RDS` (one row per location, with `year_first_detected`, `ever_detected` and `native`).
+8. `gbif_bg.R` *[legacy detection]*: produces GBIF background points (`output/tabular/bg_moz_many_<date>.RDS`). These feed `prep_detection_covariates.R` → `derived/an_stephensi_detection_density.tif`. The date in the filename is hard-coded where the file is read.
 9. `an_stephensi_suitability_spread.R` *[legacy model, to be replaced]*: writes `derived/predicted_potential_distribution.tif`, `predicted_occupancy.tif` (one layer per year), `carrying_capacity.tif`, `larval_habitat.tif` and `relative_abundance.tif`.
 10. `plot_predictions.R`: makes presentation figures from those rasters.
 
@@ -173,15 +174,21 @@ The other scripts are earlier or exploratory work and are not part of the pipeli
 - `refit_villena_lifehistory.R`: superseded by `estimate_lifehistory_parameters.R`.
 - `nichemapr_stephensi_sim.R`, `patchify.R`, `map_seasonality.R`, `vector_seasonality.R`, `unzip_util.R`.
 
-### Detection process model (inherited)
+### Detection process model
 
-This is currently written inside `an_stephensi_suitability_spread.R`. It is the part to carry into the new model:
+**In the new model** (README, "Detection"; `R/functions/simulator_functions.R`):
+
+- **The data are the recorded searches** in Africa: each site and year with a WHO MTM record, and whether it found the mosquito. `read_searches()` in `R/functions/landscape_functions.R` reads them. A non-detection means that someone looked and did not find it.
+- **The simulator draws one outcome per search,** found with probability 1 − exp(−ρ × the year's mean adults at the site). There is no likelihood: this is the observation step for SBI.
+- **Do not bring back** background points, the detection density or its slope. They stood in for where people search.
+- **Open:** failed searches outside Ethiopia and Eritrea are missing from the records (#22; README open question 14).
+
+**In the legacy model** (inside `an_stephensi_suitability_spread.R`; for reference only):
 
 - The data are **right-censored times to first detection** per location, from `first_detection.RDS`. Points within 50 km of land are moved onto it with `nearest_land()`; the rest are dropped. Points outside the climatically suitable area are also dropped.
 - Background points (from `dismo::randomPoints` over populated hexes) are added as non-detections.
 - The annual detection probability at a point is 1 − exp(−relative abundance × p_detect), where logit(p_detect) = intercept + positive slope × log1p(detection density). The detection density comes from `an_stephensi_detection_density.tif`.
 - The cumulative detection probability up to `year_first_detected` gives a Bernoulli likelihood on `ever_detected`.
-- Under SBI this becomes the observation step of the simulator: draw detections from simulated abundance. It is no longer evaluated as an explicit likelihood.
 
 ### Legacy dynamic range model (`an_stephensi_suitability_spread.R`, to be replaced)
 

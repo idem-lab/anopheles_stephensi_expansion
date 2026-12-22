@@ -11,7 +11,7 @@ The aim is unchanged: a mechanistic, dynamic species distribution model (SDM) fo
 - **Kept from the earlier work:**
   - **the mechanistic climate component.** Life-history traits measured in the lab (development, egg laying and survival, as functions of temperature) are combined with field survival in a life table. Evaluated at each month's air temperature, it gives how fast a population can grow that month;
   - **the detection model.** It describes how first detections of *An. stephensi* come to be recorded.
-- **Being built:** a stochastic metapopulation model on monthly time steps, adapted from the sister repository [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim), where a time step is one generation. Its dispersal is rebuilt here as two processes, *creep* and *jump*, and will later be shared back with the sister repository. The model is specified [below](#model-description). It now runs from parameter values to simulated first detections (`R/run_pipeline.R`), but several inputs are still placeholders, so its output is not a result yet ([#32](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/32)).
+- **Being built:** a stochastic metapopulation model on monthly time steps, adapted from the sister repository [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim), where a time step is one generation. Its dispersal is rebuilt here as two processes, *creep* and *jump*, and will later be shared back with the sister repository. The model is specified [below](#model-description). It now runs from parameter values to simulated detections (`R/run_pipeline.R`), but several inputs are still placeholders, so its output is not a result yet ([#32](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/32)).
 - **Being replaced:** the earlier deterministic dynamic range model, written in the R package [greta](https://greta-stats.org) and fitted by Hamiltonian Monte Carlo (HMC). Its code (`R/an_stephensi_suitability_spread.R`) stays in the repository for reference.
 - **Later: inference.** A stochastic model like this one cannot be fitted with HMC. It will be fitted, and used for prediction, with amortised simulation-based inference (SBI) in the Python library [BayesFlow](https://bayesflow.org). In amortised SBI, a neural network is trained once on many simulated datasets and then maps observed data to the posterior of the parameters. So the model is written as a simulator: a function from parameter values to simulated detection data.
 
@@ -31,12 +31,12 @@ The model follows wild-type *An. stephensi* only: it has no Wolbachia, cytoplasm
 - **Climate** enters through the monthly effective growth: the expected number of adults, of both sexes, at the next census per mated female, without density dependence. It comes from a life table evaluated at the month's air temperature.
 - **Larval habitat** sets the strength of density dependence, because larvae compete for it. It also enters jump dispersal: the probability of being carried by people, and where carried mosquitoes land.
 - **Spread** happens by dispersal, as creep and jump.
-- **Detection** turns the simulated populations into simulated records of first detection, in the same format as the observed records.
+- **Detection** turns the simulated populations into an outcome, found or not found, for each recorded search for the mosquito.
 
 **Relation to the sister model.** The model is a wild-type-only version of the model in [idem-lab/wolbachia-stephensi-sim](https://github.com/idem-lab/wolbachia-stephensi-sim) (its README, "Model definition"). It keeps that model's order of events and most of its probability distributions, drops every Wolbachia term, adds seasonality, and rebuilds dispersal as creep and jump. It also runs on monthly steps instead of one step per generation, so quantities defined per generation are converted to the month (see [Step length](#step-length)). Whether the two repositories can share one clock is discussed in [#21](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/21). Compared with the sister model:
-- **changed:** effective growth (2)–(6), now from a life table and per month; mating (9), now a check for a male in the patch; adult dispersal (10)–(14); the growth draw (15), the sister model's brood step, which now counts adults, lets some females contribute nothing, and changes from month to month; density dependence (16), the sister model's juvenile competition, which now thins the adult census and whose strength is converted to the month; and the annual detection probability (21);
+- **changed:** effective growth (2)–(6), now from a life table and per month; mating (9), now a check for a male in the patch; adult dispersal (10)–(14); the growth draw (15), the sister model's brood step, which now counts adults, lets some females contribute nothing, and changes from month to month; density dependence (16), the sister model's juvenile competition, which now thins the adult census and whose strength is converted to the month; and detection (21), (22), now drawn only for recorded searches;
 - **dropped:** juvenile dispersal, since this model has no juvenile stage;
-- **as in the sister model:** sex assignment (17) and the detection draws (22).
+- **as in the sister model:** sex assignment (17).
 
 ### Space and time
 
@@ -48,7 +48,7 @@ The model uses three kinds of spatial unit.
     - **Patch width:** at most about twice the distance creep covers in a month, $\xi \sqrt{g}$. A female who enters a patch is spread over all of it by the next month, so wide patches spread too fast. In a uniform climate, spread was within 5% of its speed on 3 km cells up to that limit, 13–18% too fast at 2.5 times, and 39–53% too fast at 4 times.
     - **Patch population:** at least about 30 mated females at the seasonal low. Below about 10, a patch on its own usually dies out by chance, whatever its climate.
   - A 50 km patch, the size used in the sister repository, is within the first limit only if creep covers at least 25 km a month.
-- **Pixels,** indexed by $c$, are the cells of the grid of TerraClimate, a global dataset of monthly climate: 1/30°, about 3.7 km at the equator (the grid of the files on TerraClimate's THREDDS server). They hold the environment and the detection points:
+- **Pixels,** indexed by $c$, are the cells of the grid of TerraClimate, a global dataset of monthly climate: 1/30°, about 3.7 km at the equator (the grid of the files on TerraClimate's THREDDS server). They hold the environment and the search sites:
   - the effective growth $f$ (4), which measures how fast each month's climate lets a population grow, is computed on this grid;
   - the larval habitat covariates are aggregated to it;
   - the detection weights (20) share a patch's adults out over its pixels.
@@ -76,7 +76,7 @@ The model has no juvenile stage, so only adults disperse. Carriage of eggs, larv
 
 Ages and life stages are not tracked. The adults at the start of a month stand for the whole population, and the month's growth, from every age and every generation within the month, is summarised by the effective growth. The adults of month $t$ are not carried forward separately: the population at the start of month $t + 1$ consists only of the adults from step 5.
 
-**Detection** runs alongside the dynamics without changing them. Each year, it turns the adults present in each patch at the start of each month of that year into an annual probability of detection at each detection point (20)–(22).
+**Detection** runs alongside the dynamics without changing them. For each recorded search, it turns the adults present at the site over that year into a probability that the search finds the mosquito (20)–(22).
 
 ### Larval habitat
 
@@ -390,11 +390,18 @@ Deferred to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issue
 
 ### Detection
 
-Detection is the simulator's observation step. It is the detection model inherited from the legacy model, now driven by simulated abundance. It is no longer evaluated as a likelihood: under SBI, the simulator draws detections instead.
+Detection is the simulator's observation step. It is adapted from the legacy model, and now driven by simulated abundance. It is no longer evaluated as a likelihood: under SBI, the simulator draws detections instead.
 
-**Detection points**, indexed by $i$, are the locations in the World Health Organization Malaria Threats Map (WHO MTM) data on invasive *An. stephensi*, with and without detections, plus background points, which enter as non-detections. $k(i)$ and $c(i)$ are the patch and the pixel that contain point $i$.
+**Only recorded searches count.** The World Health Organization Malaria Threats Map (WHO MTM) lists where and when people looked for invasive *An. stephensi*, and whether they found it. Each site $i$ and year $y$ with a record is one search. Africa has 162 searches at 153 sites: 94 found the mosquito and 68 did not. The simulator draws an outcome for each of them, and nothing for other places and years.
+- **A non-detection means that someone looked and did not find it.** The legacy model treated every site as searched in every year, and added background points as non-detections. The records do not support that: 145 of the 153 sites have a record in one year only.
+- **The first detection at a site is not when the mosquito arrived.** Of the 86 sites where it was found, 85 were positive in their first year of record. So the year says that it was there by then.
+- **Where and when people searched is taken as given.** This assumes that the choice followed what was already known, not mosquitoes that nobody had reported.
+- **Failed searches are recorded in Ethiopia and Eritrea only.** All 46 searches in other countries found it, probably because failed ones went unreported ([open question 14](#open-questions)).
+- **A search that runs into a later year counts in the year it started** (22 of the 179 records).
 
-**Adults at a detection point.** A patch's adults are shared out over its pixels in proportion to habitat times the effective growth, and point $i$ gets the share of its pixel:
+$k(i)$ and $c(i)$ are the patch and the pixel that contain site $i$.
+
+**Adults at a search site.** A patch's adults are shared out over its pixels in proportion to habitat times the effective growth, and site $i$ gets the share of its pixel:
 
 ```math
 A_{i,t} = N_{k(i),t} \, w_{i,t}, \qquad w_{i,t} = \frac{f_{c(i),m(t)} \, h_{c(i)}}{\sum_{c \in k(i)} f_{c,m(t)} \, h_c} \qquad\qquad (20)
@@ -402,23 +409,21 @@ A_{i,t} = N_{k(i),t} \, w_{i,t}, \qquad w_{i,t} = \frac{f_{c(i),m(t)} \, h_{c(i)
 
 $N_{k,t} = F_{k,t} + M_{k,t}$ is the number of adults in patch $k$ at the start of month $t$. $f$ is the same effective growth that sets $\lambda$ in (6). If $f$ is zero in every pixel of a patch in some month, the weights fall back to habitat alone, $h_{c(i)} / L_{k(i)}$.
 
-**Annual detection probability.**
+**Probability that a search finds it.**
 
 ```math
-p_{i,y} = 1 - \exp\left(-\rho_i \, \frac{1}{G} \sum_{t \in y} A_{i,t}\right), \qquad \mathrm{logit}(\rho_i) = \delta_0 + \delta_1 \log(1 + e_i), \quad \delta_1 \ge 0 \qquad\qquad (21)
+p_{i,y} = 1 - \exp\left(-\rho \, \frac{1}{G} \sum_{t \in y} A_{i,t}\right) \qquad\qquad (21)
 ```
 
-$p_{i,y}$ is the probability that *An. stephensi* is detected at point $i$ at least once in year $y$. The sum runs over the months $t$ in year $y$, so $\frac{1}{G} \sum_{t \in y} A_{i,t}$ is the year's mean number of adults at the point. The form is the probability of at least one event when events happen at rate $\rho_i$ per adult over the year. The per-adult rate $\rho_i$ lies between 0 and 1. On the logit scale it is linear in $\log(1 + e_i)$, with intercept $\delta_0$ and slope $\delta_1$, both inferred. The slope is constrained to be non-negative, so detectability cannot fall as $e_i$ rises.
+The sum runs over the months $t$ in year $y$, so $\frac{1}{G} \sum_{t \in y} A_{i,t}$ is the year's mean number of adults at the site. The form is the probability of at least one event when events happen at rate $\rho$ per adult. The detection rate $\rho$ is inferred and lies between 0 and 1. It is the same for every search, so differences in effort between searches are ignored.
 
-$e_i$ is the detection density at point $i$, read from `output/rasters/derived/an_stephensi_detection_density.tif`. That raster is a smoothed density (a Gaussian kernel with a 250 km scale) of earlier *An. stephensi* detection records.
-
-**Detection draws.**
+**Search outcomes.** For each recorded search,
 
 ```math
-D_{i,y} \sim \mathrm{Bernoulli}(p_{i,y}), \qquad Y_i = \min\{y : D_{i,y} = 1\} \qquad\qquad (22)
+D_{i,y} \sim \mathrm{Bernoulli}(p_{i,y}) \qquad\qquad (22)
 ```
 
-$D_{i,y}$ is 1 if there is a detection at point $i$ in year $y$, and $Y_i$ is the first year with a detection. $Y_i$ is right-censored at the last year: if there is no detection by then, the point is recorded as never detected. For every point, the simulator returns `year_first_detected` and `ever_detected`, the same format as the observed data (`output/tabular/first_detection.RDS`) plus the background points.
+$D_{i,y}$ is 1 if the search at site $i$ in year $y$ finds the mosquito, and 0 if it does not. The simulator returns one outcome per search, in the same order as the observed ones.
 
 ## Symbols
 
@@ -445,8 +450,8 @@ Statuses marked "open" are still to be decided.
 | $c$ | Pixel: a 1/30° TerraClimate grid cell | — | — | index |
 | $u$, $v$ | Admin-1 unit, or a whole country when it is a destination across a border. $u$ is the origin | — | — | index |
 | $u(\ell)$ | Admin-1 unit containing patch $\ell$ | — | $\ell$ | data input |
-| $i$ | Detection point: a WHO MTM location or a background point | — | — | index |
-| $k(i)$, $c(i)$ | Patch and pixel containing point $i$ | — | $i$ | data input |
+| $i$ | Search site: a WHO MTM location in Africa | — | — | index |
+| $k(i)$, $c(i)$ | Patch and pixel containing site $i$ | — | $i$ | data input |
 
 **Environment and growth**
 
@@ -519,20 +524,15 @@ Statuses marked "open" are still to be decided.
 
 | Symbol | Meaning | Units or range | Indexed by | Role |
 |:--|:--|:--|:--|:--|
-| $w_{i,t}$ | Share of patch $k(i)$'s adults allocated to point $i$ (20) | 0 to 1 | $i$, $t$ | derived |
-| $A_{i,t}$ | Adults allocated to point $i$ (20) | ≥ 0 | $i$, $t$ | simulated |
-| $e_i$ | Detection density at point $i$: smoothed density of earlier detection records | ≥ 0 | $i$ | data input |
-| $\delta_0$ | Detection intercept, logit scale (21) | real | — | inferred |
-| $\delta_1$ | Detection slope on $\log(1 + e_i)$ (21) | ≥ 0 | — | inferred |
-| $\rho_i$ | Detection rate per adult at point $i$ (21) | 0 to 1 | $i$ | derived |
-| $p_{i,y}$ | Probability of at least one detection at point $i$ in year $y$ (21) | 0 to 1 | $i$, $y$ | derived |
-| $D_{i,y}$ | Detection at point $i$ in year $y$ (22) | 0 or 1 | $i$, $y$ | simulated |
-| $Y_i$ | Year of first detection at point $i$, right-censored (22) | year | $i$ | simulated; compared with the data |
+| $w_{i,t}$ | Share of patch $k(i)$'s adults allocated to site $i$ (20) | 0 to 1 | $i$, $t$ | derived |
+| $A_{i,t}$ | Adults allocated to site $i$ (20) | ≥ 0 | $i$, $t$ | simulated |
+| $\rho$ | Detection rate per adult at the site, per search (21) | 0 to 1 | — | inferred |
+| $p_{i,y}$ | Probability that a search at site $i$ in year $y$ finds the mosquito (21) | 0 to 1 | $i$, $y$ | derived |
+| $D_{i,y}$ | Outcome of the search at site $i$ in year $y$ (22) | 0 or 1 | recorded searches $i$, $y$ | simulated; compared with the data |
 
 **Notation**
 - $`[\,\cdot\,]`$ is 1 if the statement inside is true and 0 otherwise.
 - $\chi_{\ell \cdot,t}$ and $q_{u \cdot}$ are rows of $\chi$ and $q$: the vectors of $\chi_{\ell k,t}$ over $k$, and of $q_{uv}$ over $v$.
-- $\mathrm{logit}(p) = \log\left(p / (1 - p)\right)$.
 
 ## Glossary
 
@@ -579,10 +579,11 @@ The whole model description is provisional. These points are still open.
 
 **Detection data**
 
-13. **Detection points in unsuitable climate.** The legacy model dropped WHO MTM records, detections and non-detections alike, where annual climatic suitability was about zero (`R/an_stephensi_suitability_spread.R:92`). The new simulator has no suitability mask: populations simply die out in patches where $\prod_t \Lambda_{k,t}$ is below 1. Should these points be kept or dropped?
+13. **Search sites in unsuitable climate.** The legacy model dropped WHO MTM records, detections and non-detections alike, where annual climatic suitability was about zero (`R/an_stephensi_suitability_spread.R:92`). The new simulator has no suitability mask: populations simply die out in patches where $\prod_t \Lambda_{k,t}$ is below 1. Should these points be kept or dropped?
     - **Keep:** a non-detection in unsuitable climate is informative, mainly about $s_J$ and the life table near the thermal limits.
     - **Drop:** if the simulator puts $f \approx 0$ all year at a point, it can never produce a detection there. One such record (from a microclimate refuge, say, or a wrongly placed record) would then pull the fit.
     - **Depends on [#6](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/6):** ambient microclimate will mark more places as unsuitable than the legacy shaded tank did, so more records would fall in this category.
+14. **Failed searches that went unreported.** Outside Ethiopia and Eritrea, every recorded search found the mosquito. Taken as they are, these records make it look too common or too easy to find there. The missing searches can probably not be recovered, so the likely answer is to model how searches get reported, or to give these records less weight ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
 
 **Decided in the same discussion**
 - **Detection weights use $f$.** This drops the legacy mechanistic abundance surface from `R/map_mechanistic_suitability.R` from the model altogether. $f$ itself is computed in [#6](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/6).
@@ -601,4 +602,5 @@ The whole model description is provisional. These points are still open.
   - **Why not raise the lab curves.** The records do not call for it. No detection falls in a month above 36 °C, and with the clamp the populations recorded on Sudan's Red Sea coast dip through the hot months and recover (see "Months outside 16–36 °C" under [Seasonal effective growth](#seasonal-effective-growth)). If hot months ever need to be milder, the lever is buffered habitat, where the larvae were found, not a raised lab curve. Detection data cannot tell the two apart (`notes.md`). Buffered habitat is not modelled, and will be taken up only if the clamp proves to be a problem.
   - **A recruitment limit at 15 °C** stays recorded as a future option (see "Months outside 16–36 °C" under [Seasonal effective growth](#seasonal-effective-growth)).
 - **Carried females move in groups of $B = 30$; creeping females move independently** (10)–(12) ([#30](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/30)). This replaces three Dirichlet concentrations, which changed meaning with patch size and had no data to set them. The value of $B$ is an assumption too.
+- **Only recorded searches count as data** (21), (22) ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)). Background points, the detection density $e_i$ and its slope $\delta_1$ are dropped: they stood in for where people search.
 - **No juvenile dispersal;** the adult jump rate absorbs carriage of all stages ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).

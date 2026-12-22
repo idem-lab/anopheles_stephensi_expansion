@@ -163,41 +163,6 @@ placeholder_journeys <- make_placeholder(
   issue = "#9"
 )
 
-# ------------------------------------------------------------------ background points
-
-# MADE UP: where the background points are. They are drawn at random over land, not over
-# populated places. Their number, 500, is the legacy model's.
-# REPLACED BY: random points over populated areas, as in the legacy model
-# (R/an_stephensi_suitability_spread.R), once populated_areas.tif can be made.
-# WAITS FOR: the MAP covariates (#32).
-#   pixels: data frame with lon, lat and area_km2, over the whole of Africa
-# Returns a data frame with x and y (longitude and latitude).
-placeholder_background_points <- make_placeholder(
-  function(pixels, n = 500) {
-    chosen <- with_seed(104, sample.int(nrow(pixels), n, prob = pixels$area_km2))
-    data.frame(x = pixels$lon[chosen], y = pixels$lat[chosen])
-  },
-  made_up = "500 random points over land, not over populated places",
-  replaced_by = "random points over populated areas",
-  issue = "#32"
-)
-
-# ------------------------------------------------------------------ detection density
-
-# MADE UP: e_i = 0 at every point, so the detection rate is the same everywhere and delta_1
-# HAS NO EFFECT on the output.
-# REPLACED BY: the definition of e that is still to be decided. #22 argues for building it
-# inside the simulator from simulated detections; then it is no longer a fixed input.
-# WAITS FOR: #22, decision 1.
-#   points: data frame of detection points
-# Returns e_i for each point, 0 or more.
-placeholder_detection_density <- make_placeholder(
-  function(points) numeric(nrow(points)),
-  made_up = "e_i = 0 everywhere, so delta_1 has no effect",
-  replaced_by = "a definition of e_i",
-  issue = "#22 decision 1"
-)
-
 # ------------------------------------------------------------------ introductions
 
 # MADE UP: one introduction, at the city of Djibouti. When it happens and how many arrive
@@ -246,8 +211,9 @@ placeholder_fixed_parameters <- make_placeholder(
 # WAITS FOR: #22 (kappa, s_J, zeta), #3 (introductions), #9 (dispersal).
 # Returns one row per inferred parameter:
 #   distribution, a, b: uniform(a, b), loguniform(a, b), normal(mean a, sd b) or
-#                       halfnormal(sd a)
-#   transform: to an unbounded scale for training (#22): logit (between a and b), log or none
+#                       logitnormal (between 0 and 1; mean a and sd b on the logit scale)
+#   transform: to an unbounded scale for training (#22): logit (between a and b if uniform,
+#              or else between 0 and 1), log or none
 #   basis:     where the numbers come from
 placeholder_priors <- make_placeholder(
   function() {
@@ -267,8 +233,8 @@ placeholder_priors <- make_placeholder(
       prior("intro_year", "uniform", 2000, 2012 + 8 / 12, "logit",
             "made up; any month before the first detection in Djibouti, September 2012"),
       prior("intro_females", "loguniform", 5, 500, "log", "made up; as many males arrive"),
-      prior("delta_0", "normal", qlogis(0.01), 1, "none", "legacy model's prior"),
-      prior("delta_1", "halfnormal", 1, NA, "log", "legacy model's prior; no effect while e_i = 0")
+      prior("rho", "logitnormal", qlogis(0.01), 1, "logit",
+            "legacy model's prior on a yearly rate, not on a rate per search")
     )
   },
   made_up = "priors: ranges of xi, eps_A and the introduction; the rest borrowed",
@@ -284,8 +250,6 @@ placeholder_inputs <- function() {
        climate = placeholder_climate,
        admin_units = placeholder_admin_units,
        journeys = placeholder_journeys,
-       background_points = placeholder_background_points,
-       detection_density = placeholder_detection_density,
        introduction_site = placeholder_introduction_site,
        years = placeholder_years,
        fixed_parameters = placeholder_fixed_parameters,
