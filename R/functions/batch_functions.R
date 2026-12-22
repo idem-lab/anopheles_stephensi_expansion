@@ -1,0 +1,165 @@
+# Many runs of the simulator, for simulation-based inference (#32): draw parameters
+# from a prior, run them in parallel, and save parameters and data together.
+#
+# Nothing is read when this file is sourced. It needs simulator_functions.R and
+# landscape_functions.R. The priors come from the inputs (placeholder_inputs.R).
+
+# ------------------------------------------------------------------ prior
+
+# Draw n parameter sets.
+#   priors: one row per inferred parameter: name, distribution, a, b
+#   fixed:  named vector of the parameters that are not inferred
+# Returns a matrix, runs x parameters, in the order of parameter_names.
+sample_prior <- function(n, priors, fixed, seed) {
+  drawn <- with_seed(seed, vapply(seq_len(nrow(priors)), function(i) {
+    a <- priors$a[i]
+    b <- priors$b[i]
+    switch(priors$distribution[i],
+           uniform = runif(n, a, b),
+           loguniform = exp(runif(n, log(a), log(b))),
+           normal = rnorm(n, a, b),
+           logitnormal = plogis(rnorm(n, a, b)),
+           stop("unknown distribution: ", priors$distribution[i]))
+  }, numeric(n)))
+  drawn <- matrix(drawn, nrow = n, dimnames = list(NULL, priors$name))
+  params <- cbind(drawn, matrix(fixed, n, length(fixed), byrow = TRUE,
+                                dimnames = list(NULL, names(fixed))))
+  stopifnot(setequal(colnames(params), parameter_names))
+  params[, parameter_names, drop = FALSE]
+}
+
+# The inferred parameters on unbounded scales, for training (#22).
+unbounded_parameters <- function(params, priors) {
+  out <- vapply(seq_len(nrow(priors)), function(i) {
+    v <- params[, priors$name[i]]
+    switch(priors$transform[i],
+           none = v,
+           log = log(v),
+           logit = if (priors$distribution[i] == "uniform") {
+             qlogis((v - priors$a[i]) / (priors$b[i] - priors$a[i]))
+           } else {
+             qlogis(v)
+           },
+           stop("unknown transform: ", priors$transform[i]))
+  }, numeric(nrow(params)))
+  matrix(out, nrow = nrow(params), dimnames = list(NULL, priors$name))
+}
+
+# ------------------------------------------------------------------ batch
+
+# Run a set of parameters, one run per row, in parallel.
+#   params: matrix, runs x parameters
+#   seed:   run i uses the seed seed + i
+#   cores:  parallel processes, by forking, so the landscape is shared and not copied. On
+#           Windows, where R cannot fork, use 1
+# A run that fails is recorded with its error, and its data are NA.
+# Returns a list:
+#   found: runs x recorded searches, 1 if the search finds the mosquito and 0 if not
+#   runs: one row per run: seed, whether it finished, its error, run times in seconds, months
+#         simulated, searches that find it, and what happened by the end of the last year
+#   arrival_year: runs x countries, NA if never reached
+run_parameters <- function(params, landscape, seed, cores = 1) {
+  one <- function(i) {
+    tryCatch(simulate_detections(params[i, ], landscape, seed + i, summary = TRUE),
+             error = function(e) conditionMessage(e))
+  }
+  results <- parallel::mclapply(seq_len(nrow(params)), one, mc.cores = cores,
+                                mc.preschedule = FALSE)
+
+  countries <- sort(unique(landscape$cells$country))
+  found <- matrix(NA_integer_, nrow(params), nrow(landscape$searches))
+  arrival <- matrix(NA_integer_, nrow(params), length(countries), dimnames = list(NULL, countries))
+  runs <- data.frame(run = seq_len(nrow(params)), seed = seed + seq_len(nrow(params)),
+                     finished = FALSE, error = NA_character_, seconds = NA_real_,
+                     seconds_draw = NA_real_, seconds_months = NA_real_, months = NA_real_,
+                     searches_found = NA_real_,
+                     occupied_km2 = NA_real_, mean_adults = NA_real_)
+  for (i in seq_along(results)) {
+    r <- results[[i]]
+    if (!is.list(r)) {
+      # an error message, or nothing at all if the process died
+      runs$error[i] <- if (is.null(r)) "the process died" else trimws(as.character(r)[1])
+      next
+    }
+    runs$finished[i] <- TRUE
+    runs$seconds[i] <- sum(r$seconds)
+    runs$seconds_draw[i] <- r$seconds[["draw"]]
+    runs$seconds_months[i] <- r$seconds[["months"]]
+    runs$months[i] <- r$months
+    found[i, ] <- as.integer(r$detections$found)
+    runs$searches_found[i] <- sum(found[i, ])
+    last <- r$summary$annual[nrow(r$summary$annual), ]
+    runs$occupied_km2[i] <- last$occupied_km2
+    runs$mean_adults[i] <- last$mean_adults
+    arrival[i, ] <- as.integer(r$summary$country$arrival_year[match(countries, r$summary$country$country)])
+  }
+  list(found = found, runs = runs, arrival_year = arrival)
+}
+
+# Draw n parameter sets from the prior, run them, and save everything a training script
+# needs.
+#   inputs: the list the landscape was built with; its priors and fixed_parameters are used
+#   dir:    folder to write to
+# Files: batch.RDS (all of it), and the same tables as csv, for Python: parameters.csv,
+#   parameters_unbounded.csv, found.csv (one row per run, one column per search),
+#   searches.csv (the searches, with the observed outcomes), runs.csv, priors.csv,
+#   placeholders.csv and provisional_rules.csv. Runs that failed are NA in the data: drop
+#   them by runs$finished.
+run_batch <- function(n, landscape, inputs, seed, cores = 1, dir = NULL) {
+  priors <- inputs$priors()
+  params <- sample_prior(n, priors, inputs$fixed_parameters(), seed)
+  started <- proc.time()[["elapsed"]]
+  out <- run_parameters(params, landscape, seed, cores)
+  batch <- c(
+    list(parameters = params, parameters_unbounded = unbounded_parameters(params, priors)),
+    out,
+    list(priors = priors, searches = observed_detections(landscape),
+         settings = list(cell_km = landscape$cell_km, region = landscape$region,
+                         years = landscape$years, seed = seed, cores = cores,
+                         seconds = proc.time()[["elapsed"]] - started),
+         # the landscape's list, plus the priors and fixed values used here
+         placeholders = unique(rbind(landscape$placeholders, placeholder_table(inputs))),
+         provisional_rules = provisional_rules())
+  )
+  if (!is.null(dir)) save_batch(batch, dir)
+  batch
+}
+
+save_batch <- function(batch, dir) {
+  dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  saveRDS(batch, file.path(dir, "batch.RDS"))
+  write <- function(table, name) {
+    write.csv(table, file.path(dir, paste0(name, ".csv")), row.names = FALSE)
+  }
+  write(batch$parameters, "parameters")
+  write(batch$parameters_unbounded, "parameters_unbounded")
+  found <- batch$found
+  colnames(found) <- sprintf("search_%d", seq_len(ncol(found)))
+  write(found, "found")
+  write(batch$searches, "searches")
+  write(batch$runs, "runs")
+  write(batch$priors, "priors")
+  write(batch$placeholders, "placeholders")
+  write(batch$provisional_rules, "provisional_rules")
+}
+
+# How the runs of a batch came out.
+print_batch <- function(batch) {
+  runs <- batch$runs
+  done <- runs[runs$finished, ]
+  n_searches <- ncol(batch$found)
+  cat(sprintf("%d runs on %g km cells, %.0f s on %d cores; %d failed (%.0f%%)\n",
+              nrow(runs), batch$settings$cell_km, batch$settings$seconds, batch$settings$cores,
+              sum(!runs$finished), 100 * mean(!runs$finished)))
+  if (any(!runs$finished)) print(table(error = runs$error[!runs$finished]))
+  if (nrow(done) == 0) return(invisible())
+  cat(sprintf("  seconds per run: median %.2f, longest %.2f\n", median(done$seconds), max(done$seconds)))
+  outcome <- cut(done$searches_found / n_searches, c(-Inf, 0, 0.1, 0.5, 0.9, 1 - 1e-9, Inf),
+                 labels = c("none", "up to 10%", "10-50%", "50-90%", "90% to all but one", "all"))
+  cat(sprintf("  searches that find it, of %d, share of runs:\n", n_searches))
+  print(round(prop.table(table(outcome, dnn = NULL)), 2))
+  cat(sprintf("  population extinct by the end: %.0f%% of runs\n", 100 * mean(done$mean_adults == 0)))
+  cat(sprintf("  searches that find it: median %g, middle 80%% %g to %g; observed %d of %d\n",
+              median(done$searches_found), quantile(done$searches_found, 0.1),
+              quantile(done$searches_found, 0.9), sum(batch$searches$found), n_searches))
+}
