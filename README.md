@@ -42,9 +42,12 @@ The model follows wild-type *An. stephensi* only: it has no Wolbachia, cytoplasm
 
 The model uses three kinds of spatial unit.
 
-- **Patches,** indexed by $k$ and $\ell$, are the cells of a 50 km grid over Africa, taken from the sister repository. They hold the population dynamics.
-  - Patch size is a modelling choice. Smaller patches mean less mixing within each patch, but more computing.
-  - 50 km is the baseline. Smaller patches will be explored after the first test runs.
+- **Patches,** indexed by $k$ and $\ell$, are the cells of a grid over Africa. They hold the population dynamics.
+  - **The aim is one patch per pixel** ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)). Larger patches are for quick tests: they need less computing, but mix mosquitoes over a wider area.
+  - **The same model runs on any grid.** Its parameters mean the same at any patch size, within two limits ([#30](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/30); `R/checks/check_grid_free_rules.R`):
+    - **Patch width:** at most about twice the distance creep covers in a month, $\xi \sqrt{g}$. A female who enters a patch is spread over all of it by the next month, so wide patches spread too fast. In a uniform climate, spread was within 5% of its speed on 3 km cells up to that limit, 13–18% too fast at 2.5 times, and 39–53% too fast at 4 times.
+    - **Patch population:** at least about 30 mated females at the seasonal low. Below about 10, a patch on its own usually dies out by chance, whatever its climate.
+  - A 50 km patch, the size used in the sister repository, is within the first limit only if creep covers at least 25 km a month.
 - **Pixels,** indexed by $c$, are the cells of the grid of TerraClimate, a global dataset of monthly climate: 1/30°, about 3.7 km at the equator (the grid of the files on TerraClimate's THREDDS server). They hold the environment and the detection points:
   - the effective growth $f$ (4), which measures how fast each month's climate lets a population grow, is computed on this grid;
   - the larval habitat covariates are aggregated to it;
@@ -53,9 +56,7 @@ The model uses three kinds of spatial unit.
   Pixel size is set by the data: going finer than the inputs adds nothing. Every pixel belongs to exactly one patch.
 - **Admin-1 units,** indexed by $u$ and $v$, are the first-level administrative units of each country (provinces, states or regions). They are used only for jump dispersal. A jump goes from the unit of the origin patch to another unit of the same country, or to another country as a whole. So a destination $v$ is either an admin-1 unit or, across a border, a whole country. $u(\ell)$ is the admin-1 unit that contains patch $\ell$.
 
-**How patches and pixels connect.** Pixels set each patch's effective growth $\lambda_{k,t}$ (6) and larval habitat $L_k$ (1) by aggregation. A patch's adults go back down to pixels only for detection (20). If patches shrank to pixel size, the two grids would merge and the detection weights would all equal 1.
-
-This two-grid design is provisional.
+**How patches and pixels connect.** Pixels set each patch's effective growth $\lambda_{k,t}$ (6) and larval habitat $L_k$ (1) by aggregation. A patch's adults go back down to pixels only for detection (20). With one patch per pixel, the two grids merge: nothing is aggregated, and the detection weights all equal 1.
 
 **Time.** One time step is one calendar month. There are $G = 12$ steps per year: TerraClimate is monthly, so finer steps would add nothing ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)). Step $t$ covers the interval $`[y_0 + t/G,\ y_0 + (t+1)/G)`$, where $y_0$ is the first year of the simulation. Each step is one calendar month, written $m(t)$, of $d_m$ days, and takes that month's climate. Every patch goes through the same events at the same time. Seasonality enters through the effective growth $\lambda_{k,t}$, which varies by month, and through the quantities converted to the month with it.
 
@@ -229,7 +230,10 @@ The ingredients of dispersal are as follows.
 
 **Habitat of a unit or country.** $L_u = \sum_{k \in u} L_k$, and the same for a destination $v$.
 
-**Creep shares.** $\chi_{\ell k,t}$ is the share of the creep kernel centred on patch $\ell$ that falls in patch $k$ in month $t$, so $\sum_k \chi_{\ell k,t} = 1$. There is no separate parameter for leaving: staying is the kernel's mass in the home patch, $\chi_{\ell\ell,t}$. The kernel's shape (Gaussian or exponential) is still to be decided. Its scale over the month is $\xi \sqrt{g_{\ell,t}}$, with the patch's $g$ from (6a).
+**Creep shares.** $\chi_{\ell k,t}$ is the share of creeping females in patch $\ell$ that end up in patch $k$ in month $t$, so $\sum_k \chi_{\ell k,t} = 1$. There is no separate parameter for leaving: $\chi_{\ell\ell,t}$ is the share that stays.
+- **Scale.** $\xi$ is the standard deviation of a female's displacement along each axis of the grid, per generation. Over the month it is $\xi \sqrt{g_{\ell,t}}$, with the patch's $g$ from (6a).
+- **From kernel to shares.** Females move between whole patches, so the kernel has to be turned into shares. The shares are set so that the standard deviation of a female's displacement along each axis is exactly $\xi \sqrt{g_{\ell,t}}$, whatever the patch size. Reading the shares straight off the kernel would make that distance depend on patch size. This sets how far females move, not how variable the counts are: each creeping female moves independently (11).
+- **Shape.** Gaussian or exponential is still to be decided.
 
 **Probability of being carried.** For a mated female (superscript $A$, for adult) in patch $\ell$, over month $t$:
 
@@ -274,6 +278,7 @@ A female in patch $k$ is mated if the patch has at least one male, so the number
 
 - **Average mating failure is already in $\lambda$,** through $S$ (2): field females that never mate stay nulliparous, so the parity data count them. This step adds only what depends on the patch: a patch with no males, which happens in small populations.
 - **It is the sister model's mating step in the limit $\beta \to \infty$.** There, a female is mated with probability $1 - \exp(-\beta M/F)$, where $\beta$ is the mating efficiency. The limit assumes that one male can mate every female in his patch, and $\beta$ no longer needs a value.
+- **It barely depends on patch size.** A mother's sons and daughters emerge in the same patch, so her daughters usually find a male there even if she arrived alone. In tests, the chance that a line founded by 10 mated females lasts a year changed by about one percentage point or less between all of them sharing a patch and each having her own.
 - **It is applied once a month,** from the sex ratio at the start of the month. That is right on average, because offspring sex is assigned afresh each generation. It misses chance shortages of males in later generations within the month, in very small lineages ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18#issuecomment-7573638973)).
 
 #### Adult dispersal
@@ -281,19 +286,19 @@ A female in patch $k$ is mated if the patch has at least one male, so the number
 Only mated females disperse. In each origin patch $\ell$ they are first split into those not carried by people, who creep, and those carried, who jump:
 
 ```math
-\left(\tilde F^{\mathrm{creep}}_{\ell,t}, \ \tilde F^{\mathrm{jump}}_{\ell,t}\right) \sim \mathrm{DirMult}\left(\tilde F_{\ell,t}; \ \gamma^A_0 \left(1 - P^A_{\ell,t}\right), \ \gamma^A_0 P^A_{\ell,t}\right) \qquad\qquad (10)
+\left(\tilde F^{\mathrm{creep}}_{\ell,t}, \ \tilde F^{\mathrm{jump}}_{\ell,t}\right) \sim \mathrm{DirMult}\left(\tilde F_{\ell,t}; \ \gamma_B(\tilde F_{\ell,t}) \left(1 - P^A_{\ell,t}\right), \ \gamma_B(\tilde F_{\ell,t}) \, P^A_{\ell,t}\right), \qquad \gamma_B(n) = \frac{n - B}{B - 1} \qquad\qquad (10)
 ```
 
 The not-carried females are spread over destination patches $k$, including $k = \ell$ (staying), by the creep shares. $\chi_{\ell \cdot,t}$ is row $\ell$ of $\chi$ in month $t$, the vector of $\chi_{\ell k,t}$ over all $k$:
 
 ```math
-\left(\tilde F^{\mathrm{creep}}_{\ell k,t}\right)_{k} \sim \mathrm{DirMult}\left(\tilde F^{\mathrm{creep}}_{\ell,t}; \ \gamma^A_{\mathrm{creep}} \, \chi_{\ell \cdot,t}\right) \qquad\qquad (11)
+\left(\tilde F^{\mathrm{creep}}_{\ell k,t}\right)_{k} \sim \mathrm{Multinomial}\left(\tilde F^{\mathrm{creep}}_{\ell,t}, \ \chi_{\ell \cdot,t}\right) \qquad\qquad (11)
 ```
 
 The carried females are spread over destinations $v$ (other admin-1 units of the same country, and other countries) by the route shares of their unit:
 
 ```math
-\left(\tilde F^{\mathrm{jump}}_{\ell v,t}\right)_{v \neq u(\ell)} \sim \mathrm{DirMult}\left(\tilde F^{\mathrm{jump}}_{\ell,t}; \ \gamma^A_{\mathrm{jump}} \, q_{u(\ell) \cdot}\right) \qquad\qquad (12)
+\left(\tilde F^{\mathrm{jump}}_{\ell v,t}\right)_{v \neq u(\ell)} \sim \mathrm{DirMult}\left(\tilde F^{\mathrm{jump}}_{\ell,t}; \ \gamma_B(\tilde F^{\mathrm{jump}}_{\ell,t}) \, q_{u(\ell) \cdot}\right) \qquad\qquad (12)
 ```
 
 Those that reach destination $v$ land in its patches in proportion to habitat:
@@ -310,7 +315,11 @@ The mated females in patch $k$ after dispersal are those that crept there, from 
 
 with $\tilde F^{\mathrm{jump}}_{\ell v k,t} = 0$ when $k$ is not in $v$.
 
-$\gamma^A_0$, $\gamma^A_{\mathrm{creep}}$ and $\gamma^A_{\mathrm{jump}}$ are Dirichlet concentrations. They set how lumpy the split into creep and jump is (10), and how lumpy each part's spread over destinations is (11)–(12). Their values, whether they are fixed or inferred, and whether the first split (10) is lumpy at all are [open](#open-questions).
+**Carried females move in groups of $B$; creeping females move independently.**
+- **What $B$ does.** The concentration $\gamma_B(n)$ makes a draw of $n$ females $B$ times as variable as a multinomial one, as if they moved in groups of $B$. With $B = 1$ the draw is multinomial. If $n \le B$, they all move together.
+- **Why a group size.** It means the same at any patch size, because the variances of separate patches add up, as long as patches hold more than $B$ mated females. A fixed concentration does not: splitting a patch into smaller ones averages the lumps away.
+- **After the journey,** each female lands on her own (13).
+- **$B$ is fixed at 30.** This is an assumption, with no data behind it. Other values are to be tried in a sensitivity analysis.
 
 #### Growth draw
 
@@ -376,7 +385,7 @@ For a single pixel this is the same as $\sum_m r_m d_m > 0$: the daily growth ra
 
 ### Initial state and introductions
 
-Deferred to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3). The 50 km grid covers Africa only, so the native range of *An. stephensi* lies outside the model's domain. The timing, location and size of introductions into Africa are listed with the inferred parameters, with the details to be settled in that issue.
+Deferred to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3). The model's grid covers Africa only, so the native range of *An. stephensi* lies outside the model's domain. The timing, location and size of introductions into Africa are listed with the inferred parameters, with the details to be settled in that issue.
 
 ### Detection
 
@@ -431,7 +440,7 @@ Statuses marked "open" are still to be decided.
 | $y$ | Calendar year; $t \in y$ means the months in year $y$ | year | — | index |
 | $y_0$ | First year of the simulation | year | — | fixed plug-in |
 | $G$ | Time steps per year | 12 | — | fixed plug-in |
-| $k$, $\ell$ | Patch: a 50 km grid cell. $\ell$ is the origin in dispersal | — | — | index |
+| $k$, $\ell$ | Patch: a grid cell with its own population, one pixel in the final model. $\ell$ is the origin in dispersal | — | — | index |
 | $c$ | Pixel: a 1/30° TerraClimate grid cell | — | — | index |
 | $u$, $v$ | Admin-1 unit, or a whole country when it is a destination across a border. $u$ is the origin | — | — | index |
 | $u(\ell)$ | Admin-1 unit containing patch $\ell$ | — | $\ell$ | data input |
@@ -477,7 +486,8 @@ Statuses marked "open" are still to be decided.
 | $q_{uv}$ | Share of $u$'s journey volume going to $v$ | 0 to 1; each row sums to 1 | $u$, $v$ | data input (from mobility models) |
 | $\varepsilon^A$ | Jump rate: carriage of all stages by people, per mated female per generation (7) | ≥ 0 | — | inferred |
 | $P^A_{\ell,t}$ | Probability that a mated female in patch $\ell$ is carried in month $t$ (7) | 0 to 1 | $\ell$, $t$ | derived |
-| $\gamma^A_0$, $\gamma^A_{\mathrm{creep}}$, $\gamma^A_{\mathrm{jump}}$ | Dirichlet concentrations for mated females: the split into creep and jump (10), creep destinations (11), jump destinations (12) | > 0 | — | fixed or inferred (open) |
+| $B$ | Group size: how many mated females are carried together, in effect (10), (12) | 30 | — | fixed plug-in (assumed) |
+| $\gamma_B(n)$ | Dirichlet concentration that makes $n$ females move as if in groups of $B$ (10) | ≥ 0 | — | derived |
 | $d^A_{\ell k,t}$ | Expected share of mated females moving from $\ell$ to $k$ in month $t$ (8) | 0 to 1; each row sums to 1 | $\ell$, $k$, $t$ | derived |
 | $S^A$ | Survival during dispersal (sister-model notation) | 1 | — | fixed plug-in |
 
@@ -558,13 +568,13 @@ The whole model description is provisional. These points are still open.
 
 **Dispersal** (see [#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9))
 
-9. **Dirichlet concentrations.** Their values, whether they are fixed or inferred, and whether the split into creep and jump (10) is lumpy at all.
+9. **Group size of carried females, $B$: decided.** It is fixed at 30, an assumption (see "Decided since, for this repository" below). Kept here so that the other questions keep their numbers.
 10. **Creep kernel shape:** Gaussian or exponential. The conversion to the month, $\xi \sqrt{g}$, is exact only for a Gaussian.
 
 **Scope and resolution**
 
 11. **Initial state and introductions** are deferred to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3).
-12. **Resolution.** The 50 km patches and the two-grid design are provisional; smaller patches will be explored after the first test runs. Monthly steps are decided for this repository; whether it can share one clock with the sister repository is discussed in [#21](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/21).
+12. **Resolution.** The aim is one patch per pixel, with a readable reference version in R and a faster version for GPUs ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)). Whether that is fast enough for inference is not known yet. Monthly steps are decided for this repository; whether it can share one clock with the sister repository is discussed in [#21](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/21).
 
 **Detection data**
 
@@ -589,4 +599,5 @@ The whole model description is provisional. These points are still open.
   - **What it means.** With $s_J = 1$, the monthly growth factor $e^{30.4 r}$ is 1.0 at 16 °C and 0.34 at 36 °C, against 80 at 24 °C and 302 at 28 °C. Cold months are damped rather than lethal, because their generations are long, but one very hot month can remove most of a patch's population. The model has no diapause or aestivation.
   - **Why not raise the lab curves.** The records do not call for it. No detection falls in a month above 36 °C, and with the clamp the populations recorded on Sudan's Red Sea coast dip through the hot months and recover (see "Months outside 16–36 °C" under [Seasonal effective growth](#seasonal-effective-growth)). If hot months ever need to be milder, the lever is buffered habitat, where the larvae were found, not a raised lab curve. Detection data cannot tell the two apart (`notes.md`). Buffered habitat is not modelled, and will be taken up only if the clamp proves to be a problem.
   - **A recruitment limit at 15 °C** stays recorded as a future option (see "Months outside 16–36 °C" under [Seasonal effective growth](#seasonal-effective-growth)).
+- **Carried females move in groups of $B = 30$; creeping females move independently** (10)–(12) ([#30](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/30)). This replaces three Dirichlet concentrations, which changed meaning with patch size and had no data to set them. The value of $B$ is an assumption too.
 - **No juvenile dispersal;** the adult jump rate absorbs carriage of all stages ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).
