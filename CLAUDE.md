@@ -35,7 +35,7 @@ Use these two terms when writing about dispersal. They are defined by **what the
   - **Borders:** creep ignores unit and country borders on purpose.
   - **Adults only, for now.** This is a stated limitation: the juvenile share of creep is not identifiable, not absent.
 
-The aim is to run the model with each pixel (TerraClimate's 1/30° cells) as its own patch: a readable reference version in R, and a faster version for GPUs (#29). Coarser grids, such as the sister repo's 50 km grid, are for quick tests only.
+The aim is to run the model with each pixel as its own patch. Pixels are equal-area squares of 25/7 km, about the size of TerraClimate's cells, and climate is reprojected onto them (`R/equal_area_pixels.R`, #34). There are to be two versions: a readable reference version in R, and a faster version for GPUs (#29). Coarser grids, such as the sister repo's 50 km grid, are for quick tests only.
 
 ### What this means when working here
 
@@ -48,6 +48,12 @@ The aim is to run the model with each pixel (TerraClimate's 1/30° cells) as its
   - `generate_valid_inits()`;
   - the greta.dynamics workarounds such as `greta_pmin()`.
 - The stochastic model will later be the forward simulator for amortised SBI. Write it so it can be run as a function from parameters to simulated detection data.
+- **Code that translates the README's maths follows the style of `R/functions/simulator_functions.R`,** so that a maintainer can check it line by line:
+  - each line that computes a quantity carries its equation number (`# Eq 16`);
+  - variables are named after the README's symbols;
+  - one function per step of the model, in the README's order;
+  - above each function: what it does, its arguments with their units, and what it returns;
+  - rules that are interim or still open are listed in one place (`provisional_rules()`), each with its issue number.
 
 ### Status of existing components
 

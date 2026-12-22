@@ -2,34 +2,18 @@
 # built once for a grid and a region (#8, #32). README, "Space and time".
 #
 # Nothing is read when this file is sourced. Call get_landscape(), which builds a landscape
-# or reads it from the cache. It needs R/functions/effective_growth_functions.R and
-# R/functions/placeholder_inputs.R.
+# or reads it from the cache. It needs pixel_functions.R, effective_growth_functions.R and
+# placeholder_inputs.R, all in R/functions.
 #
 # The landscape holds plain vectors and matrices, so it can be saved and shared between
 # parallel runs.
 #
-# Everything that describes the world is defined on the TerraClimate pixels (climate,
-# habitat, admin units, search sites) and then summed to cells, so that landscapes with
-# different cell widths describe the same world. Every pixel is kept: unlike
-# R/coarse_grid.R, no cell is dropped for having little land.
+# Everything that describes the world is defined on the model's equal-area pixels (climate,
+# habitat, admin units, search sites; R/functions/pixel_functions.R) and then summed to cells.
+# A cell is a square of whole pixels, or a single one. So landscapes with different cell
+# widths describe the same world.
 
 # ------------------------------------------------------------------ constants
-
-# The grid's projection and lattice, copied from R/coarse_grid.R. Keep them in step.
-grid_crs <- "+proj=laea +lat_0=5 +lon_0=20 +datum=WGS84 +units=m +no_defs"
-lattice_x <- 34715.9527
-lattice_y <- 28901.1185
-
-# The 55 African countries, copied from R/coarse_grid.R. Keep them in step.
-africa_iso3 <- c(
-  "DZA", "EGY", "LBY", "MAR", "SDN", "TUN", "ESH",
-  "BEN", "BFA", "CPV", "CIV", "GMB", "GHA", "GIN", "GNB", "LBR", "MLI", "MRT",
-  "NER", "NGA", "SEN", "SLE", "TGO",
-  "AGO", "CMR", "CAF", "TCD", "COG", "COD", "GNQ", "GAB", "STP",
-  "BDI", "COM", "DJI", "ERI", "ETH", "KEN", "MDG", "MWI", "MUS", "MOZ", "RWA",
-  "SYC", "SOM", "SSD", "TZA", "UGA", "ZMB", "ZWE",
-  "BWA", "SWZ", "LSO", "NAM", "ZAF"
-)
 
 # A smaller region for quick runs: the countries around the first detections.
 horn_iso3 <- c("DJI", "ERI", "ETH", "KEN", "SDN", "SOM", "SSD")
@@ -66,7 +50,7 @@ largest_share <- function(cell, group, weight) {
   groups <- sort(unique(group))
   id <- (cell - 1) * length(groups) + match(group, groups)
   total <- rowsum(weight, id)
-  id <- as.integer(rownames(total)) - 1
+  id <- as.numeric(rownames(total)) - 1      # too large for an integer on pixels
   cell_of <- id %/% length(groups) + 1
   group_of <- id %% length(groups) + 1
   ranked <- order(cell_of, -total)
@@ -97,20 +81,17 @@ read_searches <- function(path = "data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx
 }
 
 # The pixel of each point: the one that contains it, or else the nearest within 50 km, as in
-# the legacy model. NA if there is none.
-#   raster: the TerraClimate grid, whose cell numbers are in pixels$cell
-find_pixel <- function(points, pixels, raster, max_km = 50) {
-  lonlat <- as.matrix(points[, c("x", "y")])
-  pixel <- match(terra::cellFromXY(raster, lonlat), pixels$cell)
+# the legacy model. NA if there is none. Returns row numbers of pixels.
+#   points: data frame with x and y, longitude and latitude
+find_pixel <- function(points, pixels, max_km = 50) {
+  xy <- terra::project(as.matrix(points[, c("x", "y")]), from = "EPSG:4326", to = grid_crs)
+  pixel <- match(paste(pixel_col(xy[, 1]), pixel_row(xy[, 2])), paste(pixels$col, pixels$row))
   at_sea <- which(is.na(pixel))
-  if (length(at_sea) > 0) {
-    xy <- terra::project(lonlat[at_sea, , drop = FALSE], from = "EPSG:4326", to = grid_crs)
-    pixel[at_sea] <- vapply(seq_along(at_sea), function(i) {
-      distance2 <- (pixels$x - xy[i, 1])^2 + (pixels$y - xy[i, 2])^2
-      nearest <- which.min(distance2)
-      if (distance2[nearest] <= (max_km * 1e3)^2) nearest else NA_integer_
-    }, integer(1))
-  }
+  pixel[at_sea] <- vapply(at_sea, function(i) {
+    distance2 <- (pixels$x - xy[i, 1])^2 + (pixels$y - xy[i, 2])^2
+    nearest <- which.min(distance2)
+    if (distance2[nearest] <= (max_km * 1e3)^2) nearest else NA_integer_
+  }, integer(1))
   pixel
 }
 
@@ -184,23 +165,20 @@ build_routes <- function(units, journeys, unit_of_cell) {
 # ------------------------------------------------------------------ build
 
 # Build a landscape.
-#   cell_km: cell width, km. A multiple of 12.5 that divides 250, so that every grid nests in
-#            the 250 km grid of R/coarse_grid.R: 12.5, 25, 50 (the baseline), 62.5, 125, 250
+#   cell_km: cell width, km: pixel_km for one cell per pixel, or a wider square of whole pixels,
+#            such as 25, 50 or 250 (see pixels_per_side())
 #   region:  ISO3 codes of the countries to cover. Nothing moves in or out of the region
 #   inputs:  the list of inputs, see R/functions/placeholder_inputs.R
 # Returns a list; the parts are commented below.
 build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeholder_inputs(),
-                            pixels_path = "output/tabular/coarse_grid_pixels.RDS",
-                            lookup_path = "output/tabular/effective_growth_lookup.RDS",
-                            raster_path = "output/rasters/climate/terraclimate_v1.1_tmean_2025.tif") {
-  stopifnot(cell_km %% 12.5 == 0, 250 %% cell_km == 0, region %in% africa_iso3)
+                            pixels_path = "output/tabular/pixels.RDS",
+                            lookup_path = "output/tabular/effective_growth_lookup.RDS") {
+  side <- pixels_per_side(cell_km)
+  stopifnot(region %in% africa_iso3)
   years <- inputs$years()
   lookup <- readRDS(lookup_path)
-  raster <- terra::rast(raster_path)[[1]]
-
   pixels <- readRDS(pixels_path)
-  pixels$patch <- NULL                          # the 250 km patch; cells are numbered afresh
-  pixels <- pixels[pixels$country %in% africa_iso3, ]
+  pixels$area_km2 <- pixel_km^2
 
   # ---- things defined over the whole of Africa, so that a region is a cut-out of it
 
@@ -213,7 +191,7 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
 
   searches <- read_searches()
   stopifnot(searches$year %in% years)
-  searches$pixel <- find_pixel(searches, pixels, raster)
+  searches$pixel <- find_pixel(searches, pixels)
   too_far <- is.na(searches$pixel)
   # the site's land may lie across a border from its record, so the pixel's country decides
   searches$country <- pixels$country[searches$pixel]
@@ -221,15 +199,15 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
   searches <- searches[!too_far & searches$country %in% region, ]
 
   site <- inputs$introduction_site()
-  site <- find_pixel(data.frame(x = site[["lon"]], y = site[["lat"]]), pixels, raster)
+  site <- find_pixel(data.frame(x = site[["lon"]], y = site[["lat"]]), pixels)
   if (!pixels$country[site] %in% region) stop("the introduction site is outside the region")
   site <- pixels$cell[site]
 
   # ---- cells
 
   pixels <- pixels[pixels$country %in% region, ]
-  col <- floor((pixels$x - lattice_x) / (cell_km * 1e3))
-  row <- floor((pixels$y - lattice_y) / (cell_km * 1e3))
+  col <- pixels$col %/% side
+  row <- pixels$row %/% side
   # number the cells from north to south, then west to east, and sort the pixels by cell
   ordered <- order(-row, col, pixels$cell)
   pixels <- pixels[ordered, ]
@@ -304,7 +282,7 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
     units = units,                    # the admin units that hold a cell
     unit_of_cell = unit_of_cell,
     routes = routes,                  # jumps, see build_routes()
-    pixel_id = pixels$cell,           # each pixel's cell number in the TerraClimate raster
+    pixel_id = pixels$cell,           # each pixel's cell number in the raster of pixels
     pixel_cell = cell,                # the cell of each pixel, in increasing order
     pixel_area = area,                # km2
     covariates = covariates,          # pixels x habitat covariates
@@ -326,15 +304,16 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
 #   name: short name of the region, used in the file name
 get_landscape <- function(cell_km = 50, region = africa_iso3, name = "africa",
                           inputs = placeholder_inputs(), dir = "output/landscapes") {
-  code <- c("landscape_functions.R", "placeholder_inputs.R", "effective_growth_functions.R")
-  files <- c("output/tabular/coarse_grid_pixels.RDS", "output/tabular/effective_growth_lookup.RDS",
-             "output/rasters/climate/terraclimate_v1.1_tmean_2025.tif",
+  code <- c("landscape_functions.R", "placeholder_inputs.R", "effective_growth_functions.R",
+            "pixel_functions.R")
+  files <- c("output/tabular/pixels.RDS", "output/tabular/effective_growth_lookup.RDS",
+             "output/rasters/climate/pixel_tmean_2025.tif",
              "data/MTM_INVASIVE_VECTOR_SPECIES_20230913.xlsx")
   key <- list(cell_km, region, lapply(inputs, function(f) deparse(f)),
               unname(tools::md5sum(file.path("R/functions", code))),
               file.info(files)[c("size", "mtime")])
 
-  path <- file.path(dir, sprintf("landscape_%s_%skm.RDS", name, format(cell_km)))
+  path <- file.path(dir, sprintf("landscape_%s_%.4gkm.RDS", name, cell_km))
   if (file.exists(path)) {
     cached <- readRDS(path)
     if (identical(cached$key, key)) return(cached$landscape)

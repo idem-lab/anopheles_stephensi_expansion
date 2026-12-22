@@ -42,18 +42,21 @@ The model follows wild-type *An. stephensi* only: it has no Wolbachia, cytoplasm
 
 The model uses three kinds of spatial unit.
 
-- **Patches,** indexed by $k$ and $\ell$, are the cells of a grid over Africa. They hold the population dynamics.
-  - **The aim is one patch per pixel** ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)). Larger patches are for quick tests: they need less computing, but mix mosquitoes over a wider area.
+- **Patches,** indexed by $k$ and $\ell$, are squares of whole pixels, or single pixels. They hold the population dynamics.
+  - **The aim is one patch per pixel** ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)), and the simulator now runs that way ([#34](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/34)). Larger patches are for quick tests: they need less computing, but mix mosquitoes over a wider area.
   - **The same model runs on any grid.** Its parameters mean the same at any patch size, within two limits ([#30](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/30); `R/checks/check_grid_free_rules.R`):
     - **Patch width:** at most about twice the distance creep covers in a month, $\xi \sqrt{g}$. A female who enters a patch is spread over all of it by the next month, so wide patches spread too fast. In a uniform climate, spread was within 5% of its speed on 3 km cells up to that limit, 13–18% too fast at 2.5 times, and 39–53% too fast at 4 times.
-    - **Patch population:** at least about 30 mated females at the seasonal low. Below about 10, a patch on its own usually dies out by chance, whatever its climate.
+    - **Patch population:** at least about 30 mated females at the seasonal low. Below about 10, a patch on its own usually dies out by chance, whatever its climate. If a patch has room for fewer than about 8 to 15 adults, depending on the climate, a female alone there cannot even replace herself, because her offspring compete with one another. So on pixels, the mosquito spreads slowly or not at all where larval habitat is sparse. Pixels and 25 km patches come close to each other from a few hundred adults per pixel (`R/checks/check_pixels_against_patches.R`).
   - A 50 km patch, the size used in the sister repository, is within the first limit only if creep covers at least 25 km a month.
-- **Pixels,** indexed by $c$, are the cells of the grid of TerraClimate, a global dataset of monthly climate: 1/30°, about 3.7 km at the equator (the grid of the files on TerraClimate's THREDDS server). They hold the environment and the search sites:
-  - the effective growth $f$ (4), which measures how fast each month's climate lets a population grow, is computed on this grid;
-  - the larval habitat covariates are aggregated to it;
+- **Pixels,** indexed by $c$, are squares of equal area: 25/7 km wide, about 3.57 km, or 12.8 km². They hold the environment and the search sites:
+  - the effective growth $f$ (4), which measures how fast each month's climate lets a population grow, is computed on them;
+  - the larval habitat covariates are averaged over them;
   - the detection weights (20) share a patch's adults out over its pixels.
 
-  Pixel size is set by the data: going finer than the inputs adds nothing. Every pixel belongs to exactly one patch.
+  Every pixel belongs to exactly one patch.
+  - **Why equal area.** The model assumes patches of equal size. TerraClimate, a global dataset of monthly climate, comes on 1/30° cells, which shrink away from the equator: over Africa, from 13.7 to 10.9 km². So the climate is reprojected instead of bending the model to the data's grid. Going finer than TerraClimate would add nothing.
+  - **How.** The projection is Lambert azimuthal equal-area, centred on 5° N, 20° E. Each pixel takes the temperature of the TerraClimate cell that holds its centre. Interpolating would smooth the peaks and valleys of mountains, and with them the growth. Averaged over 250 km squares, monthly growth changes by about 2% at most (`R/checks/check_equal_area_pixels.R`).
+  - **What it costs.** Equal area does not mean equal distance. Distances are off by less than 2% over half of Africa's land, by up to 4% in the Horn of Africa, and by up to 9% in the far corners.
 - **Admin-1 units,** indexed by $u$ and $v$, are the first-level administrative units of each country (provinces, states or regions). They are used only for jump dispersal. A jump goes from the unit of the origin patch to another unit of the same country, or to another country as a whole. So a destination $v$ is either an admin-1 unit or, across a border, a whole country. $u(\ell)$ is the admin-1 unit that contains patch $\ell$.
 
 **How patches and pixels connect.** Pixels set each patch's effective growth $\lambda_{k,t}$ (6) and larval habitat $L_k$ (1) by aggregation. A patch's adults go back down to pixels only for detection (20). With one patch per pixel, the two grids merge: nothing is aggregated, and the detection weights all equal 1.
@@ -84,7 +87,7 @@ Ages and life stages are not tracked. The adults at the start of a month stand f
 h_c = a_c \exp\left(x_c^\top \zeta\right), \qquad L_k = \sum_{c \in k} h_c \qquad\qquad (1)
 ```
 
-$h_c$ is the larval habitat in pixel $c$. It is the pixel's area, $a_c$, times a log-linear function of habitat covariates, $x_c$, with coefficients $\zeta$. Pixel area is needed because 1/30° pixels shrink towards the poles. The covariates are, as in the legacy model:
+$h_c$ is the larval habitat in pixel $c$. It is the pixel's area, $a_c$, times a log-linear function of habitat covariates, $x_c$, with coefficients $\zeta$. Pixel area is the same everywhere, 12.8 km², and gives $h_c$ its units. The covariates are, as in the legacy model:
 - `built_volume`: built-up volume, from the Global Human Settlement Layer (GHSL);
 - `tcb` and `tcw`: tasselled-cap brightness and wetness (TCB and TCW), satellite indices of surface brightness and moisture derived from imagery of the Moderate Resolution Imaging Spectroradiometer (MODIS).
 
@@ -232,7 +235,7 @@ The ingredients of dispersal are as follows.
 
 **Creep shares.** $\chi_{\ell k,t}$ is the share of creeping females in patch $\ell$ that end up in patch $k$ in month $t$, so $\sum_k \chi_{\ell k,t} = 1$. There is no separate parameter for leaving: $\chi_{\ell\ell,t}$ is the share that stays.
 - **Scale.** $\xi$ is the standard deviation of a female's displacement along each axis of the grid, per generation. Over the month it is $\xi \sqrt{g_{\ell,t}}$, with the patch's $g$ from (6a).
-- **From kernel to shares.** Females move between whole patches, so the kernel has to be turned into shares. The shares are set so that the standard deviation of a female's displacement along each axis is exactly $\xi \sqrt{g_{\ell,t}}$, whatever the patch size. Reading the shares straight off the kernel would make that distance depend on patch size. This sets how far females move, not how variable the counts are: each creeping female moves independently (11).
+- **From kernel to shares.** Females move between whole patches, so each displacement is a Gaussian one rounded to whole patches. The Gaussian is set so that, after rounding, the standard deviation of a female's displacement along each axis is exactly $\xi \sqrt{g_{\ell,t}}$, whatever the patch size. Without this adjustment, that distance would depend on patch size. This sets how far females move, not how variable the counts are: each creeping female moves independently (11).
 - **Edges.** A female whose creep would take her out to sea, or outside the modelled region, stays in her patch. So no females are lost at the coast.
 - **Shape.** The kernel is Gaussian. Only then is the conversion to the month, $\xi \sqrt{g}$, exact: many small Gaussian moves add up to a Gaussian.
 
@@ -452,7 +455,7 @@ Statuses marked "open" are still to be decided.
 | $y_0$ | First year of the simulation | year | — | fixed plug-in |
 | $G$ | Time steps per year | 12 | — | fixed plug-in |
 | $k$, $\ell$ | Patch: a grid cell with its own population, one pixel in the final model. $\ell$ is the origin in dispersal | — | — | index |
-| $c$ | Pixel: a 1/30° TerraClimate grid cell | — | — | index |
+| $c$ | Pixel: a 12.8 km² square of the equal-area grid | — | — | index |
 | $u$, $v$ | Admin-1 unit, or a whole country when it is a destination across a border. $u$ is the origin | — | — | index |
 | $u(\ell)$ | Admin-1 unit containing patch $\ell$ | — | $\ell$ | data input |
 | $i$ | Search site: a WHO MTM location in Africa | — | — | index |
@@ -462,7 +465,7 @@ Statuses marked "open" are still to be decided.
 
 | Symbol | Meaning | Units or range | Indexed by | Role |
 |:--|:--|:--|:--|:--|
-| $a_c$ | Pixel area | area | $c$ | data input |
+| $a_c$ | Pixel area, the same for every pixel | 12.8 km² | — | fixed plug-in |
 | $x_c$ | Habitat covariates: `built_volume`, `tcb`, `tcw` | covariate values | $c$ | data input |
 | $\zeta$ | Habitat coefficients, one per covariate | real | covariate | inferred |
 | $h_c$ | Larval habitat of pixel $c$ (1) | area, > 0 | $c$ | derived |
@@ -582,7 +585,7 @@ The whole model description is provisional. These points are still open.
 **Scope and resolution**
 
 11. **Introductions.** The model has one, at Djibouti, as an interim rule. Whether there were several, where, and how to infer them is left to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3).
-12. **Resolution.** The aim is one patch per pixel, with a readable reference version in R and a faster version for GPUs ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)). Whether that is fast enough for inference is not known yet. Monthly steps are decided for this repository; whether it can share one clock with the sister repository is discussed in [#21](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/21).
+12. **Resolution.** The aim is one patch per pixel, with a readable reference version in R and a faster version for GPUs ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)). In R, 18 years over the whole of Africa take about 13 minutes on pixels, for 80 million adults. Whether the GPU version is fast enough for inference is not known yet. Monthly steps are decided for this repository; whether it can share one clock with the sister repository is discussed in [#21](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/21).
 
 **Detection data**
 

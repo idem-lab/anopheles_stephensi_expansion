@@ -5,32 +5,48 @@
 
 # ------------------------------------------------------------------ creep
 
-# The creep kernel's shares along one axis of a square grid, for a Gaussian kernel.
-#   sd_km:   standard deviation of the month's displacement along the axis, xi sqrt(g)
+# Females move between whole cells, so a displacement is a Gaussian one rounded to the
+# nearest whole number of cells. Rounding changes its spread, so the Gaussian that is rounded
+# gets a slightly different standard deviation, matched so that the rounded displacement has
+# the kernel's own.
+#   sd_km:   standard deviation of the month's displacement along one axis, xi sqrt(g)
 #   cell_km: cell width
-#   n:       cells to reach on each side
-# Returns shares for offsets -n..n. In two dimensions, the share for an offset (i, j) is
-# the product of the shares for i and j.
+# Returns the matched standard deviation, km.
 #
-# The shares are matched to the kernel: a female's displacement has standard deviation
-# sd_km on any grid. Reading them straight off the kernel makes that distance depend on
-# cell width. Starting every female at the cell's centre moves them too far while cells
-# are narrower than about 3.5 sd_km, and not far enough beyond that. Starting them
-# anywhere in the cell always moves them too far.
+# Without matching, that distance would depend on cell width. Starting every female at the
+# cell's centre moves them too far while cells are narrower than about 3.5 sd_km, and not far
+# enough beyond that. Starting them anywhere in the cell always moves them too far.
 #
-# With matched shares the spread speed depends little on cell size while cells are at most
-# about 2 sd_km wide. Beyond that no kernel rule holds the speed: a female who enters a
-# cell is spread over all of it by the next month (R/checks/check_grid_free_rules.R).
-creep_axis_shares <- function(sd_km, cell_km, n = max(3, ceiling(6 * sd_km / cell_km) + 1)) {
-  stopifnot(sd_km > 0, cell_km > 0, n >= 1)
+# With matching, the spread speed depends little on cell size while cells are at most about
+# 2 sd_km wide. Beyond that no kernel rule holds the speed: a female who enters a cell is
+# spread over all of it by the next month (R/checks/check_grid_free_rules.R).
+matched_sd <- function(sd_km, cell_km) {
+  stopifnot(sd_km > 0, cell_km > 0)
+  n <- ceiling(6 * max(sd_km / cell_km, 1)) + 1
   offsets <- -n:n
-  shares <- function(s) {
-    p <- pnorm((offsets + 0.5) * cell_km / s) - pnorm((offsets - 0.5) * cell_km / s)
-    p / sum(p)
+  excess <- function(log_s) {
+    sum(rounded_shares(exp(log_s) / cell_km, offsets) * (offsets * cell_km)^2) / sd_km^2 - 1
   }
-  excess <- function(log_s) sum(shares(exp(log_s)) * (offsets * cell_km)^2) / sd_km^2 - 1
-  wide <- 2 * max(sd_km, cell_km)
-  shares(exp(uniroot(excess, log(c(min(sd_km, cell_km) / 20, wide)), tol = 1e-10)$root))
+  range <- c(min(sd_km, cell_km) / 20, 2 * max(sd_km, cell_km))
+  exp(uniroot(excess, log(range), tol = 1e-10)$root)
+}
+
+# The chance that a Gaussian displacement, rounded to whole cells, equals each offset.
+#   s:       standard deviation of the Gaussian, in cells; one value, or one per row
+#   offsets: whole numbers of cells
+# Returns a vector over offsets, or a matrix of s x offsets.
+rounded_shares <- function(s, offsets) {
+  if (length(s) == 1) return(pnorm((offsets + 0.5) / s) - pnorm((offsets - 0.5) / s))
+  pnorm(outer(1 / s, offsets + 0.5)) - pnorm(outer(1 / s, offsets - 0.5))
+}
+
+# The creep kernel's shares along one axis of a square grid, for offsets -n..n. In two
+# dimensions, the share for an offset (i, j) is the product of the shares for i and j.
+#   n: cells to reach on each side
+creep_axis_shares <- function(sd_km, cell_km, n = max(3, ceiling(6 * sd_km / cell_km) + 1)) {
+  stopifnot(n >= 1)
+  shares <- rounded_shares(matched_sd(sd_km, cell_km) / cell_km, -n:n)
+  shares / sum(shares)
 }
 
 # ------------------------------------------------------------------ movement in groups
