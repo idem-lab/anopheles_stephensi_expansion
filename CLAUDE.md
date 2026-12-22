@@ -63,7 +63,7 @@ The aim is to run the model with each pixel as its own patch. Pixels are equal-a
 | Detection process | `data_preparation.R` and the observation model in `an_stephensi_suitability_spread.R` | **Adapted**: only recorded searches count (#22). The new version is in `functions/simulator_functions.R` |
 | Detection covariates | `gbif_bg.R`, `prep_detection_covariates.R` | **Legacy**: the new model uses no background points and no detection density (#22) |
 | Population dynamics + inference | `an_stephensi_suitability_spread.R` (greta dynamics + HMC), `generate_valid_inits.R`, `functions/greta_pmin.R`, `toy_spread_model.R` | **To be replaced** by the ported stochastic metapopulation model, then BayesFlow SBI |
-| Larval habitat covariates | `covariates.R`, `prep_larval_covariates.R` | **Inherited**: the legacy habitat model `~ -1 + built_volume + tcb + tcw` is the starting point (#5) |
+| Larval habitat covariates | `covariates.R`, `prep_larval_covariates.R` | **Being replaced** by built volume alone, with a smallest habitat that has room for 30 adults (#38; README Eqs 1 and 1a). The legacy model used `~ -1 + built_volume + tcb + tcw` |
 | Spatial units | `prepare_hexes.R` (H3 hexes) | **Replaced** by one patch per pixel (#29), with admin-1 units for jumps (#9) |
 | Movement | `quick movement model for h3.R` (radiation, gravity and distance matrices) | **Replaced** by creep and jump (#9) |
 

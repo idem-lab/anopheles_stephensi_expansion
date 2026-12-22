@@ -2,7 +2,7 @@
 
 This note records why we chose these numbers and where we stopped, in case we come back to them. The figures come from [`calculations.R`](calculations.R), and those about $\zeta$ and the straight edges from [`zeta_prior.R`](zeta_prior.R), unless another source is given.
 
-**Status, 23 December 2026:** decided, but not yet in the README's equations or the simulator.
+**Status, 23 December 2026:** decided, and in the README's equations (1) and (1a), but not yet in the simulator.
 
 ## What we decided
 
@@ -14,7 +14,7 @@ This note records why we chose these numbers and where we stopped, in case we co
 | **Prior for $\zeta$** | **Normal(0.8, 0.3), cut off at zero** | SD of 0.2, if a narrower prior is needed |
 | Creep into a pixel with no habitat | the female stays in her own pixel | she searches: her move is redrawn until she reaches habitat |
 
-A pixel $c$ with built volume $V_c$ then has habitat
+A pixel $c$ with built volume $V_c$ then has habitat as follows. The README writes $x_c$ and $x_{\min}$ for $V_c$ and $V_{\min}$, because its $V_u$ is journey volume.
 
 ```math
 h_c = \begin{cases} a_c \left(V_c / V_{\min}\right)^{\zeta} & V_c \ge V_{\min} \\ 0 & V_c < V_{\min} \end{cases} \qquad \zeta \ge 0, \qquad \kappa = \frac{a_c}{C_{\min}}
@@ -50,7 +50,7 @@ Yared et al. 2025 ([doi:10.1186/s12936-025-05589-y](https://doi.org/10.1186/s129
 3. **Houses in the smallest habitat.** 1,000 m³ at 150 m³ per house is 6.7 houses, which gives **4–14 adults alive at one moment**.
 4. **Adults per generation.** The model's adults are closer to all those that emerge in a generation: $\kappa$ is defined per generation, and $p_1$ is a newly emerged female's chance of laying. About 4.5 emerge per generation for each one alive, which gives **20–63 adults**.
 
-**Step 4 matters.** Without it, the survey points to 15 or fewer. With it, 30 is inside the range and 15 is below it. The README does not say outright which kind of adult the model counts.
+**Step 4 matters.** Without it, the survey points to 15 or fewer. With it, 30 is inside the range and 15 is below it. The README now states that the model counts the adults that emerge in a generation.
 
 **Weak points:**
 - **Most larvae were probably missed, so the range is probably low.** Twenty dips of 350 ml take 7 L, and the containers held 683 L on average. If the dips caught a tenth of the larvae, every figure is ten times higher.
@@ -206,7 +206,7 @@ We have not corrected it.
 
 ## Where we left off
 
-- **Next, build it:** equation (1), $\kappa$, the symbols and $\zeta$'s prior in the README; built volume as a real input in place of the placeholder; the "stays" rule in the simulator.
+- **Next, build it:** built volume as a real input in place of the placeholder; the "stays" rule in the simulator.
 - **The prior for $\rho$ needs an argument of its own.** It is still borrowed from the legacy model, and it decides how much the searches can say about $\zeta$.
 - **Handle true zeros:** density dependence where there is no habitat, admin-1 units and countries with none, and a check that the port pixel and every found site have some.
 

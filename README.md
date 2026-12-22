@@ -22,14 +22,14 @@ The scripts in `R/` are standalone and run top to bottom. Most of them belong to
 > [!NOTE]
 > **The maths below is provisional.** The maintainers have agreed it provisionally, for discussion before the model is coded, and it may change. Open questions are collected in [Open questions](#open-questions). The working discussion is in issue [#5](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/5), and for effective growth in [#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18).
 
-Every symbol is explained where it first appears and listed again in [Symbols](#symbols). Abbreviations are spelled out in the [Glossary](#glossary). Equations are numbered (1) to (22), with (6a) added later so that the other numbers stay the same.
+Every symbol is explained where it first appears and listed again in [Symbols](#symbols). Abbreviations are spelled out in the [Glossary](#glossary). Equations are numbered (1) to (22), with (1a) and (6a) added later so that the other numbers stay the same.
 
 ### Overview
 
 The model follows wild-type *An. stephensi* only: it has no Wolbachia, cytoplasmic incompatibility or maternal transmission. It is a metapopulation model: the landscape is divided into patches, each holding its own counts of adult females and males. Time moves in monthly steps, and the population updates are random draws, so two runs with the same parameters give different outcomes. Biological generations are not tracked one by one: a month holds a different number of them at each temperature, and their combined effect is summarised for each month by a life table.
 
 - **Climate** enters through the monthly effective growth: the expected number of adults, of both sexes, at the next census per mated female, without density dependence. It comes from a life table evaluated at the month's air temperature.
-- **Larval habitat** sets the strength of density dependence, because larvae compete for it. It also enters jump dispersal: the probability of being carried by people, and where carried mosquitoes land.
+- **Larval habitat** comes from the volume of buildings, and places with almost no buildings have none. It sets the strength of density dependence, because larvae compete for it. It also enters jump dispersal: the probability of being carried by people, and where carried mosquitoes land.
 - **Spread** happens by dispersal, as creep and jump.
 - **Detection** turns the simulated populations into an outcome, found or not found, for each recorded search for the mosquito.
 
@@ -46,11 +46,11 @@ The model uses three kinds of spatial unit.
   - **The aim is one patch per pixel** ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)), and the simulator now runs that way ([#34](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/34)). Larger patches are for quick tests: they need less computing, but mix mosquitoes over a wider area.
   - **The same model runs on any grid.** Its parameters mean the same at any patch size, within two limits ([#30](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/30); `R/checks/check_grid_free_rules.R`):
     - **Patch width:** at most about twice the distance creep covers in a month, $\xi \sqrt{g}$. A female who enters a patch is spread over all of it by the next month, so wide patches spread too fast. In a uniform climate, spread was within 5% of its speed on 3 km cells up to that limit, 13–18% too fast at 2.5 times, and 39–53% too fast at 4 times.
-    - **Patch population:** at least about 30 mated females at the seasonal low. Below about 10, a patch on its own usually dies out by chance, whatever its climate. If a patch has room for fewer than about 8 to 15 adults, depending on the climate, a female alone there cannot even replace herself, because her offspring compete with one another. So on pixels, the mosquito spreads slowly or not at all where larval habitat is sparse. Pixels and 25 km patches come close to each other from a few hundred adults per pixel (`R/checks/check_pixels_against_patches.R`).
+    - **Patch population:** at least about 30 mated females at the seasonal low. Below about 10, a patch on its own usually dies out by chance, whatever its climate. If a patch has room for fewer than about 8 to 15 adults, depending on the climate, a female alone there cannot even replace herself, because her offspring compete with one another. This is why the smallest habitat has room for 30 (1a). Even so, on pixels the mosquito spreads slowly or not at all where larval habitat is sparse. Pixels and 25 km patches come close to each other from a few hundred adults per pixel (`R/checks/check_pixels_against_patches.R`).
   - A 50 km patch, the size used in the sister repository, is within the first limit only if creep covers at least 25 km a month.
 - **Pixels,** indexed by $c$, are squares of equal area: 25/7 km wide, about 3.57 km, or 12.8 km². They hold the environment and the search sites:
   - the effective growth $f$ (4), which measures how fast each month's climate lets a population grow, is computed on them;
-  - the larval habitat covariates are averaged over them;
+  - the built volume behind larval habitat is added up over them;
   - the detection weights (20) share a patch's adults out over its pixels.
 
   Every pixel belongs to exactly one patch.
@@ -77,25 +77,40 @@ Within month $t$, every patch goes through these steps in order:
 
 The model has no juvenile stage, so only adults disperse. Carriage of eggs, larvae and pupae by people is absorbed into the adult jump rate (see [Dispersal](#dispersal-creep-and-jump)).
 
-Ages and life stages are not tracked. The adults at the start of a month stand for the whole population, and the month's growth, from every age and every generation within the month, is summarised by the effective growth. The adults of month $t$ are not carried forward separately: the population at the start of month $t + 1$ consists only of the adults from step 5.
+Ages and life stages are not tracked. The month's growth, from every age and every generation within the month, is summarised by the effective growth. The adults of month $t$ are not carried forward separately: the population at the start of month $t + 1$ consists only of the adults from step 5.
 
-**Detection** runs alongside the dynamics without changing them. For each recorded search, it turns the adults present at the site over that year into a probability that the search finds the mosquito (20)–(22).
+**Which adults the model counts.** Its numbers are the adults that emerge in one generation, not those alive on a given day. The equations require this: $R$ counts adult daughters per newly emerged female (3), $p_1$ is a newly emerged female's chance of surviving to lay (15), and $\kappa$ limits the adults that emerge in one generation (16).
+- **Fewer are alive at one moment.** In a settled population, the life table gives 4.1–4.7 adults emerging per generation for each one alive, at 16–36 °C. So 30 adults in the model are about 7 on a given day.
+- **The month does not change the count.** It stays one generation's adults, however many generations the month holds.
+- **It matters when the model is compared with field counts.** An estimate of the adults alive on one day has to be multiplied by about 4.5 first.
+
+**Detection** runs alongside the dynamics without changing them. For each recorded search, it turns the site's adults over that year into a probability that the search finds the mosquito (20)–(22).
 
 ### Larval habitat
 
 ```math
-h_c = a_c \exp\left(x_c^\top \zeta\right), \qquad L_k = \sum_{c \in k} h_c \qquad\qquad (1)
+h_c = \begin{cases} a_c \left(x_c / x_{\min}\right)^{\zeta} & x_c \ge x_{\min} \\ 0 & x_c < x_{\min} \end{cases} \qquad \zeta \ge 0, \qquad L_k = \sum_{c \in k} h_c \qquad\qquad (1)
 ```
 
-$h_c$ is the larval habitat in pixel $c$. It is the pixel's area, $a_c$, times a log-linear function of habitat covariates, $x_c$, with coefficients $\zeta$. Pixel area is the same everywhere, 12.8 km², and gives $h_c$ its units. The covariates are, as in the legacy model:
-- `built_volume`: built-up volume, from the Global Human Settlement Layer (GHSL);
-- `tcb` and `tcw`: tasselled-cap brightness and wetness (TCB and TCW), satellite indices of surface brightness and moisture derived from imagery of the Moderate Resolution Imaging Spectroradiometer (MODIS).
-
-There is no intercept, as in the legacy model, because it is not identifiable separately from the density-dependence coefficient $\kappa$ in (16). The coefficients $\zeta$ are inferred.
+$h_c$ is the larval habitat in pixel $c$, as an area. It depends on one covariate, built volume, because *An. stephensi* is mainly found in man-made water containers. In eastern Ethiopia, for example, it made up 95.8% of the *Anopheles* larvae in artificial habitats, but 5.8% of those in natural ones ([doi:10.1186/s12936-025-05527-y](https://doi.org/10.1186/s12936-025-05527-y)).
+- **$x_c$ is the pixel's built volume:** the total volume of its buildings above ground in 2020, in m³, non-residential ones included. It comes from the Global Human Settlement Layer (GHSL, release R2023A) and is not standardised.
+- **$x_{\min}$ = 1,000 m³ is the smallest built volume that counts as habitat.** A pixel with less has none. This keeps 38% of Africa's pixels, and all 107 sites where the mosquito has been found.
+- **$a_c$ is the pixel's area,** 12.8 km² everywhere. It gives $h_c$ its units: a pixel with exactly $x_{\min}$ has habitat equal to its area.
+- **$\zeta$ sets how fast habitat grows with built volume.** At 0, every pixel with habitat has the same amount. At 1, habitat is proportional to built volume. Below 1, buildings in big towns provide less each. $\zeta$ is inferred, with the prior Normal(0.8, 0.3) cut off at zero.
 
 $L_k$ is the larval habitat of patch $k$: the sum of $h_c$ over the pixels in the patch. It sets the strength of density dependence in the patch (16). It also enters jump dispersal, through the probability of being carried (7) and where carried females land (13).
 
-This habitat definition is the legacy one, chosen as a starting point because it is more thought through than the sister repository's (built-up area with a crude climate constraint, [wolbachia-stephensi-sim#75](https://github.com/idem-lab/wolbachia-stephensi-sim/issues/75)). Whether it can be improved is still worth considering.
+**Room for adults.** The smallest habitat has room for $C_{\min}$ = 30 adults of both sexes. That fixes the density-dependence coefficient in (16):
+
+```math
+\kappa = \frac{a_c}{C_{\min}} \qquad\qquad (1a)
+```
+
+So $\kappa$ is 0.43 km² per adult, and it is not inferred. A patch has room for $L_k / \kappa$ adults, which for a single pixel with habitat is $C_{\min} (x_c / x_{\min})^{\zeta}$. Room is a ceiling: the most adults that can emerge in one generation ([which adults the model counts](#one-month-at-a-glance)). How full it gets depends on growth (16).
+
+**Patches with no habitat** ($L_k = 0$) never hold a mosquito. Creeping females do not enter them ([creep shares](#dispersal-creep-and-jump)), and carried females land in proportion to habitat (13). So the quantities that divide by habitat, in (6), (7), (16) and (20), are not needed there. Three searched sites lie in such pixels. Nobody found the mosquito at them, and the model never will.
+
+**These values are judgements.** [The note on the smallest habitat](docs/smallest_habitat/smallest_habitat.md) gives the reasons, the alternatives (room for 15 or 60 adults) and a fault in the built-volume layer. It writes $V_c$ and $V_{\min}$ for $x_c$ and $x_{\min}$. The simulator still has the earlier habitat definition, with placeholder covariates; [#38](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/38) tracks the change.
 
 ### Seasonal effective growth
 
@@ -207,7 +222,7 @@ A month holds $g$ biological generations, a different number at each temperature
 | Density dependence | coefficient $\alpha$ (16) | strength multiplied by $(1 - 1/\Lambda)/(1 - 1/R)$ | yes: Beverton–Holt steps compose exactly |
 | Noise in the growth draw | $p_1$, $\theta$ (15) | the values for one generation, applied to the month's draw | no: the noise from later generations within the month is left out |
 
-- **Inferred parameters are defined per generation,** so that they mean the same at every temperature: $\xi$, $\varepsilon^A$ and $\kappa$.
+- **$\xi$, $\varepsilon^A$ and $\kappa$ are defined per generation,** so that they mean the same at every temperature.
 - **Assumptions:** within a month, the temperature is that month's, and the population is in its stable age distribution.
 - **In a patch,** the conversions use the patch's $g$ and $R$ (6a). The table's "exact" holds when all the patch's pixels have the same temperature; otherwise the conversions are approximations.
 - **When a month is exactly one generation,** $g = 1$ and every row reduces to the per-generation model of the sister repository.
@@ -236,7 +251,7 @@ The ingredients of dispersal are as follows.
 **Creep shares.** $\chi_{\ell k,t}$ is the share of creeping females in patch $\ell$ that end up in patch $k$ in month $t$, so $\sum_k \chi_{\ell k,t} = 1$. There is no separate parameter for leaving: $\chi_{\ell\ell,t}$ is the share that stays.
 - **Scale.** $\xi$ is the standard deviation of a female's displacement along each axis of the grid, per generation. Over the month it is $\xi \sqrt{g_{\ell,t}}$, with the patch's $g$ from (6a).
 - **From kernel to shares.** Females move between whole patches, so each displacement is a Gaussian one rounded to whole patches. The Gaussian is set so that, after rounding, the standard deviation of a female's displacement along each axis is exactly $\xi \sqrt{g_{\ell,t}}$, whatever the patch size. Without this adjustment, that distance would depend on patch size. This sets how far females move, not how variable the counts are: each creeping female moves independently (11).
-- **Edges.** A female whose creep would take her out to sea, or outside the modelled region, stays in her patch. So no females are lost at the coast.
+- **Edges and gaps.** A female whose creep would take her out to sea, outside the modelled region, or into a patch with no habitat stays in her own patch. So no female is lost. Creep crosses a gap in habitat only if a single month's move spans it, and where habitat is patchy, females move less on average than $\xi$ says. The alternative, to be kept as a switch, is that she searches: her move is redrawn until she reaches habitat. That spreads the mosquito faster ([note](docs/smallest_habitat/smallest_habitat.md)).
 - **Shape.** The kernel is Gaussian. Only then is the conversion to the month, $\xi \sqrt{g}$, exact: many small Gaussian moves add up to a Gaussian.
 
 **Probability of being carried.** For a mated female (superscript $A$, for adult) in patch $\ell$, over month $t$:
@@ -265,7 +280,7 @@ Each row of (8) sums to 1. The simulation does not apply this matrix directly. I
 
 ### The update from one month to the next
 
-**State.** $F_{k,t}$ and $M_{k,t}$ are the numbers of adult females and males in patch $k$ at the start of month $t$. Equations (9)–(17) take them to $F_{k,t+1}$ and $M_{k,t+1}$.
+**State.** $F_{k,t}$ and $M_{k,t}$ are the numbers of adult females and males in patch $k$ at the start of month $t$, counted as [one generation's emerging adults](#one-month-at-a-glance). Equations (9)–(17) take them to $F_{k,t+1}$ and $M_{k,t+1}$.
 
 **Distributions used.**
 - $\mathrm{Binomial}(n, p)$, $\mathrm{Multinomial}(n, \pi)$ and $\mathrm{Bernoulli}(p)$ have their usual meanings.
@@ -349,11 +364,11 @@ Density dependence comes from larvae competing for larval habitat. The model doe
 \hat N_{k,t} \sim \mathrm{Binomial}\left(J_{k,t}, \ \frac{1}{1 + \alpha_{k,t} J_{k,t}}\right), \qquad \alpha_{k,t} = \frac{\kappa}{L_k} \cdot \frac{1 - 1/\Lambda_{k,t}}{1 - 1/R_{k,t}} \qquad\qquad (16)
 ```
 
-$\hat N_{k,t}$ is the number of adults at the next census, before sex assignment. The share of $J_{k,t}$ that is kept falls as $J_{k,t}$ grows. The expected number kept, $J_{k,t} / (1 + \alpha_{k,t} J_{k,t})$, rises with $J_{k,t}$ but never exceeds $1 / \alpha_{k,t}$. The density-dependence coefficient $\kappa$, defined per generation, is inferred. It is divided by the patch's larval habitat $L_k$ because that is the habitat larvae compete for: density dependence is weaker where there is more habitat, so, other things being equal, patches with more habitat hold more mosquitoes.
+$\hat N_{k,t}$ is the number of adults at the next census, before sex assignment. The share of $J_{k,t}$ that is kept falls as $J_{k,t}$ grows. The expected number kept, $J_{k,t} / (1 + \alpha_{k,t} J_{k,t})$, rises with $J_{k,t}$ but never exceeds $1 / \alpha_{k,t}$. The density-dependence coefficient $\kappa$, defined per generation, is fixed by the adults that the smallest habitat has room for (1a). It is divided by the patch's larval habitat $L_k$ because that is the habitat larvae compete for: density dependence is weaker where there is more habitat, so, other things being equal, patches with more habitat hold more mosquitoes.
 
 **Conversion to the month.** $\kappa / L_k$ is the strength of density dependence in one generation. A month holds several generations, each with its own density dependence, and Beverton–Holt steps compose exactly into one Beverton–Holt step. So the month's strength is the generation's times $(1 - 1/\Lambda_{k,t})/(1 - 1/R_{k,t})$, where $\Lambda_{k,t}$ is the monthly growth factor (18) and $R_{k,t}$ the patch's net reproductive number (6a).
 - **Size of the factor:** 1.00–1.07 at 20–32 °C when $s_J = 1$, 1.00–1.74 when $s_J = 0.1$, and 0.23–0.49 at 16 °C. It tends to $g$ as $R$ tends to 1.
-- **The equilibrium is the generation model's.** In constant conditions, without dispersal or noise, a patch settles at $(1 - \sigma)(1 - 1/R_{k,t}) L_k / \kappa$ mated females, whatever the step length.
+- **The equilibrium is the generation model's.** In constant conditions, without dispersal or noise, a patch settles at $(1 - \sigma)(1 - 1/R_{k,t}) L_k / \kappa$ mated females, whatever the step length. With the males, that is a share $1 - 1/R_{k,t}$ of its room (1a).
 
 #### Sex assignment
 
@@ -369,7 +384,7 @@ $\sigma$ is the share of new adults that are male, fixed at 0.5.
 
 ### Persistence
 
-The legacy model had a fixed carrying capacity $K_k$ for each patch. This model has none. Population size is limited instead by density dependence (16), and whether a patch can hold a population is decided by its growth over a year, as follows.
+The legacy model had a fixed carrying capacity $K_k$ for each patch. This model has none. A patch has a fixed amount of room (1a), but how full it gets depends on its growth (16). Whether it can hold a population at all is decided by its growth over a year, as follows.
 
 The monthly growth factor of patch $k$ in month $t$ is
 
@@ -394,7 +409,7 @@ The model's grid covers Africa only, so the native range of *An. stephensi* lies
 **Interim rule: one introduction.** It lets the simulator run until the full model of introductions is settled in [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3).
 - **Where:** the patch that holds the port of Djibouti. The place is fixed.
 - **When:** the start of month $t_0$, which is inferred and can be any month of the year. Djibouti's hottest month is unsuitable, but founders that arrive in a cooler one can establish long before they are first found.
-- **How many:** $N_0$ females and $N_0$ males, with $N_0$ inferred. They count like any other adults present at the start of that month, so the females mate if at least one male is there (9).
+- **How many:** $N_0$ females and $N_0$ males, with $N_0$ inferred. They count as newly emerged adults, like all others in the model, so the females mate if at least one male is there (9).
 
 ### Detection
 
@@ -424,7 +439,7 @@ $N_{k,t} = F_{k,t} + M_{k,t}$ is the number of adults in patch $k$ at the start 
 p_{i,y} = 1 - \exp\left(-\rho \, \frac{1}{G} \sum_{t \in y} A_{i,t}\right) \qquad\qquad (21)
 ```
 
-The sum runs over the months $t$ in year $y$, so $\frac{1}{G} \sum_{t \in y} A_{i,t}$ is the year's mean number of adults at the site. The form is the probability of at least one event when events happen at rate $\rho$ per adult. The detection rate $\rho$ is inferred and lies between 0 and 1. It is the same for every search, so differences in effort between searches are ignored.
+The sum runs over the months $t$ in year $y$, so $\frac{1}{G} \sum_{t \in y} A_{i,t}$ is the year's mean number of adults at the site. The form is the probability of at least one event when events happen at rate $\rho$ per adult. The detection rate $\rho$ is inferred and lies between 0 and 1. It is the same for every search, so differences in effort between searches are ignored. It is per adult that emerges in a generation, as everywhere in the model. Per adult alive on the day of the search it would be about 4.5 times higher, and that ratio barely changes with temperature ([which adults the model counts](#one-month-at-a-glance)).
 
 **Search outcomes.** For each recorded search,
 
@@ -467,11 +482,13 @@ Statuses marked "open" are still to be decided.
 | Symbol | Meaning | Units or range | Indexed by | Role |
 |:--|:--|:--|:--|:--|
 | $a_c$ | Pixel area, the same for every pixel | 12.8 km² | — | fixed plug-in |
-| $x_c$ | Habitat covariates: `built_volume`, `tcb`, `tcw` | covariate values | $c$ | data input |
-| $\zeta$ | Habitat coefficients, one per covariate | real | covariate | inferred |
-| $h_c$ | Larval habitat of pixel $c$ (1) | area, > 0 | $c$ | derived |
-| $L_k$ | Larval habitat of patch $k$ (1) | area, > 0 | $k$ | derived |
-| $L_u$, $L_v$ | Larval habitat of a unit or country, the sum of $L_k$ over its patches | area, > 0 | $u$, $v$ | derived |
+| $x_c$ | Built volume of pixel $c$: all its buildings above ground, 2020 (1) | m³, ≥ 0 | $c$ | data input |
+| $x_{\min}$ | Smallest built volume that counts as habitat (1) | 1,000 m³ per pixel | — | fixed plug-in (assumed) |
+| $C_{\min}$ | Adults, both sexes, that the smallest habitat has room for (1a) | 30 | — | fixed plug-in (assumed) |
+| $\zeta$ | How fast habitat grows with built volume (1) | ≥ 0 | — | inferred |
+| $h_c$ | Larval habitat of pixel $c$ (1) | area; 0, or at least $a_c$ | $c$ | derived |
+| $L_k$ | Larval habitat of patch $k$ (1) | area, ≥ 0 | $k$ | derived |
+| $L_u$, $L_v$ | Larval habitat of a unit or country, the sum of $L_k$ over its patches | area, ≥ 0 | $u$, $v$ | derived |
 | $T$ | Monthly mean air temperature | °C | $c$, $m$ | data input |
 | MDR, DAS | Life-history functions fitted to lab data (see [Glossary](#glossary)) | see Glossary | functions of $T$ | fixed plug-in |
 | $a_1(T)$ | Age at the first egg batch, from emergence | days | $T$ | fixed plug-in |
@@ -496,7 +513,7 @@ Statuses marked "open" are still to be decided.
 |:--|:--|:--|:--|:--|
 | $\xi$ | Creep scale, mated females; $\xi \sqrt{g}$ over a month | km per generation | — | inferred |
 | — | Creep kernel shape | Gaussian | — | fixed plug-in |
-| $\chi_{\ell k,t}$ | Share of the creep kernel from patch $\ell$ that falls in patch $k$ in month $t$; $\chi_{\ell\ell,t}$ is staying | 0 to 1; each row sums to 1 | $\ell$, $k$, $t$ | derived |
+| $\chi_{\ell k,t}$ | Share of the creeping females of patch $\ell$ that end up in patch $k$ in month $t$; $\chi_{\ell\ell,t}$ is staying, which includes moves that led to no habitat or off the land | 0 to 1; each row sums to 1 | $\ell$, $k$, $t$ | derived |
 | $V_u$ | Journey volume from unit $u$ to other units and countries | journeys, ≥ 0 | $u$ | data input (from mobility models) |
 | $q_{uv}$ | Share of $u$'s journey volume going to $v$ | 0 to 1; each row sums to 1 | $u$, $v$ | data input (from mobility models) |
 | $\varepsilon^A$ | Jump rate: carriage of all stages by people, per mated female per generation (7) | ≥ 0 | — | inferred |
@@ -510,7 +527,7 @@ Statuses marked "open" are still to be decided.
 
 | Symbol | Meaning | Units or range | Indexed by | Role |
 |:--|:--|:--|:--|:--|
-| $F_{k,t}$, $M_{k,t}$ | Adult females and males at the start of month $t$ | count | $k$, $t$ | simulated (state) |
+| $F_{k,t}$, $M_{k,t}$ | Adult females and males at the start of month $t$, counted as one generation's emerging adults | count | $k$, $t$ | simulated (state) |
 | $N_{k,t}$ | Adults, $F_{k,t} + M_{k,t}$ | count | $k$, $t$ | simulated |
 | $\tilde F_{k,t}$ | Mated females: all females if the patch has a male, otherwise none (9) | count | $k$, $t$ | simulated |
 | $`\tilde F^{\mathrm{creep}}_{\ell,t}`$, $`\tilde F^{\mathrm{jump}}_{\ell,t}`$ | Mated females in $\ell$ that are not carried, and that are carried (10) | count | $\ell$, $t$ | simulated |
@@ -522,7 +539,7 @@ Statuses marked "open" are still to be decided.
 | $\bar F^{+}_{k,t}$ | Mated females in $k$ that contribute (15) | count | $k$, $t$ | simulated |
 | $\theta_{k,t}$ | Size of the growth draw per contributing female: the spread among females that lay, over one generation (15) | > 0; about 1.6 to 2.5 | $k$, $t$ | derived from the life table |
 | $J_{k,t}$ | Adults at the next census in $k$, both sexes, before density dependence (15) | count | $k$, $t$ | simulated |
-| $\kappa$ | Density-dependence coefficient, per generation (16) | > 0; area per adult | — | inferred |
+| $\kappa$ | Density-dependence coefficient, per generation (1a), (16) | 0.43 km² per adult | — | derived from $a_c$ and $C_{\min}$ |
 | $\alpha_{k,t}$ | Strength of density dependence in patch $k$ over month $t$ (16) | > 0; per adult | $k$, $t$ | derived |
 | $\hat N_{k,t}$ | Adults at the next census, after density dependence (16) | count | $k$, $t$ | simulated |
 | $\sigma$ | Sex ratio: share of new adults that are male (17) | 0.5 | — | fixed plug-in |
@@ -537,7 +554,7 @@ Statuses marked "open" are still to be decided.
 |:--|:--|:--|:--|:--|
 | $w_{i,t}$ | Share of patch $k(i)$'s adults allocated to site $i$ (20) | 0 to 1 | $i$, $t$ | derived |
 | $A_{i,t}$ | Adults allocated to site $i$ (20) | ≥ 0 | $i$, $t$ | simulated |
-| $\rho$ | Detection rate per adult at the site, per search (21) | 0 to 1 | — | inferred |
+| $\rho$ | Detection rate per adult at the site, per search (21); adults as counted for $F$ and $M$ | 0 to 1 | — | inferred |
 | $p_{i,y}$ | Probability that a search at site $i$ in year $y$ finds the mosquito (21) | 0 to 1 | $i$, $y$ | derived |
 | $D_{i,y}$ | Outcome of the search at site $i$ in year $y$ (22) | 0 or 1 | recorded searches $i$, $y$ | simulated; compared with the data |
 
@@ -552,15 +569,13 @@ Statuses marked "open" are still to be decided.
 | admin-1 | First-level administrative unit of a country, such as a province, state or region |
 | DAS | Daily aquatic survival: the daily probability that a larva or pupa survives, as a function of temperature |
 | DirMult | Dirichlet-multinomial distribution |
-| GHSL | Global Human Settlement Layer, the source of the `built_volume` covariate |
+| GHSL | Global Human Settlement Layer, the source of built volume, $x_c$ |
 | HMC | Hamiltonian Monte Carlo, the sampler used to fit the legacy model |
 | MDR | Mosquito development rate: the inverse of the development time from first instar to adult, per day, as a function of temperature |
-| MODIS | Moderate Resolution Imaging Spectroradiometer, the satellite sensor behind the `tcb` and `tcw` covariates |
 | NegBin | Negative binomial distribution, given by its mean and size |
 | PEA | Probability of survival to adult, $\mathrm{DAS}^{1/\mathrm{MDR}}$, from the first instar for *An. stephensi*; written $p_{LA}$ here |
 | SBI | Simulation-based inference |
 | SDM | Species distribution model |
-| TCB, TCW | Tasselled-cap brightness and wetness (`tcb`, `tcw`): satellite indices of surface brightness and moisture |
 | TerraClimate | A global gridded dataset of monthly climate at 1/30° resolution (a name, not an abbreviation) |
 | WHO MTM | World Health Organization Malaria Threats Map, the source of the detection records |
 
@@ -592,10 +607,14 @@ The whole model description is provisional. These points are still open.
 
 13. **Search sites in unsuitable climate: decided.** They are kept (see "Decided since, for this repository" below). Kept here so that the other questions keep their numbers.
 14. **Failed searches that went unreported.** All 34 searches in Sudan and Djibouti found the mosquito, and Kenya reports one failed search against 21 that found it. Taken as they are, these records make it look too common or too easy to find there. The likely answers are to model how searches get reported, or to give these records less weight ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
+15. **A prior for $\rho$.** The placeholder is borrowed from the legacy model. It decides how much the searches can say about $\zeta$: many adults that are hard to find look like few that are easy to find ([note](docs/smallest_habitat/smallest_habitat.md), [#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
+
+**Habitat**
+
+16. **Destinations with no habitat.** A carried female bound for one has nowhere to land (13). Every country has some habitat, but an admin-1 unit may not; that can be checked once the real boundaries are in ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)). Treating it like creep, so that she stays in her own patch, is the likely rule ([#38](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/38)).
 
 **Decided in the same discussion**
 - **Detection weights use $f$.** This drops the legacy mechanistic abundance surface from `R/map_mechanistic_suitability.R` from the model altogether. $f$ itself is computed in [#6](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/6).
-- **Habitat starts from the legacy approach.** $L_k$ is built from the legacy covariates, as in (1). This is a starting point, and it is still worth considering whether it can be improved. The choice matters for dispersal too, because jump probabilities and landings are weighted by habitat.
 
 **Decided since, for this repository**
 - **Effective growth from a per-cycle life table** (2)–(6), at air temperature, with field survival $S$ fixed and $s_J$ inferred in place of $\psi$. Humidity is a sensitivity analysis only ([#18](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/18)).
@@ -612,5 +631,8 @@ The whole model description is provisional. These points are still open.
 - **Carried females move in groups of $B = 30$; creeping females move independently** (10)–(12) ([#30](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/30)). This replaces three Dirichlet concentrations, which changed meaning with patch size and had no data to set them. The value of $B$ is an assumption too.
 - **Only recorded searches count as data** (21), (22) ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)). Background points, the detection density $e_i$ and its slope $\delta_1$ are dropped: they stood in for where people search.
 - **Search sites in unsuitable climate are kept.** The legacy model dropped them (`R/an_stephensi_suitability_spread.R:92`). A search that finds nothing there is informative, mainly about $s_J$ and the life table near the thermal limits. The risk is a detection where the model can hold no population, which would pull the fit. That does not happen at the sites in the data for $s_J \ge 0.2$ ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
+- **Larval habitat comes from built volume alone** (1) ([#38](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/38)). A pixel needs 1,000 m³ to have any, and that much has room for 30 adults, so $\kappa$ is fixed (1a). $\zeta$ is now a single exponent. The legacy model's other two covariates, tasselled-cap brightness and wetness, are dropped. If rural sites turn out to need it, natural water would come back as a separate term.
+- **Adults are counted as those that emerge in a generation** ([One month at a glance](#one-month-at-a-glance)), not those alive at one moment. The 30 adults of the smallest habitat rest on this.
 - **The creep kernel is Gaussian** (8) ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).
+- **Creep does not enter patches with no habitat** ([#38](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/38)). The female stays in her own patch, as at the coast.
 - **No juvenile dispersal;** the adult jump rate absorbs carriage of all stages ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).
