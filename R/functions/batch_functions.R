@@ -18,6 +18,8 @@ sample_prior <- function(n, priors, fixed, seed) {
            uniform = runif(n, a, b),
            loguniform = exp(runif(n, log(a), log(b))),
            normal = rnorm(n, a, b),
+           # normal, cut off at zero
+           positivenormal = qnorm(runif(n, pnorm(0, a, b), 1), a, b),
            logitnormal = plogis(rnorm(n, a, b)),
            stop("unknown distribution: ", priors$distribution[i]))
   }, numeric(n)))

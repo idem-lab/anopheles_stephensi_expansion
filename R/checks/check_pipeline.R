@@ -1,11 +1,13 @@
 # Checks of the simulator pipeline (#32). They test the code, not the model: several
 # inputs are placeholders (R/functions/placeholder_inputs.R).
 #
-#   1. landscape: shares sum to 1; landscapes of different cell widths and regions hold the
-#      same pixels, with the same values; patch values match R/coarse_patch_values.R, which
-#      uses TerraClimate's own cells
-#   2. dispersal: females are conserved; the mean of many draws matches Eq 8; creep has the
-#      right variance, whatever g is
+#   1. landscape: only pixels with habitat are kept, and the port and every site where the
+#      mosquito was found are among them; shares sum to 1; landscapes of different cell widths
+#      and regions hold the same pixels, with the same values; patch values match
+#      R/coarse_patch_values.R, which uses TerraClimate's own cells
+#   2. dispersal: females are conserved, apart from those carried to a unit with no habitat;
+#      the mean of many draws matches Eq 8, under both rules for creep that leads to no
+#      habitat; creep has the right variance, whatever g is
 #   3. the run: with creep and jumps off it is simulate_growth(), exactly; the same seed gives
 #      the same result; no missing or negative values
 #   4. detection: weights sum to 1 over a cell; search outcomes match Eqs 21-22
@@ -39,9 +41,8 @@ failures <- character(0)
 largest <- function(x) sprintf("largest difference %.2g", max(abs(x)))
 
 # made-up values with every process switched on
-params <- c(s_J = 0.3, zeta_built_volume = 0.5, zeta_tcb = -0.2, zeta_tcw = 0.2, xi = 10,
-            eps_A = 1e-5, kappa = 3, intro_year = 2008.5, intro_females = 50,
-            rho = 0.01, group_size = 30)
+params <- c(s_J = 0.3, zeta = 0.8, xi = 10, eps_A = 1e-5, intro_year = 2008.5,
+            intro_females = 50, rho = 0.01, C_min = 30, group_size = 30, creep_searches = 0)
 with_values <- function(...) replace(params, names(c(...)), c(...))
 
 horn <- get_landscape(50, horn_iso3, "horn", inputs)
@@ -49,6 +50,37 @@ horn <- get_landscape(50, horn_iso3, "horn", inputs)
 # ------------------------------------------------------------------ 1. landscape
 
 cat("1. Landscape\n")
+# habitat, worked out here from the files alone
+pixels <- readRDS("output/tabular/pixels.RDS")
+built <- readRDS(built_volume_path)
+passed("every pixel has a built volume", identical(built$cell, pixels$cell) &&
+         !anyNA(built$built_volume) && all(built$built_volume >= 0))
+is_habitat <- pixels$country %in% horn_iso3 & built$built_volume >= 1000
+passed("the landscape keeps the pixels with at least 1,000 m3, and no others",
+       setequal(horn$pixel_id, pixels$cell[is_habitat]) &&
+         identical(horn$x_c, built$built_volume[match(horn$pixel_id, built$cell)]),
+       sprintf("%d of %d pixels", sum(is_habitat), sum(pixels$country %in% horn_iso3)))
+recorded <- read_searches()
+at_site <- built$built_volume[find_pixel(recorded, pixels)]
+passed("every site where the mosquito was found has habitat", all(at_site[recorded$found == 1] >= 1000),
+       sprintf("lowest %.0f m3; %d searches at sites with none", min(at_site[recorded$found == 1]),
+               sum(at_site < 1000)))
+passed("and those with none found nothing, and cannot in a simulation", {
+  none <- is.na(horn$searches$site)
+  sum(none) > 0 && all(horn$searches$found[none] == 0) &&
+    all(draw_search_outcomes(matrix(1e9, nrow(horn$sites), length(horn$years)), 1, horn$searches,
+                             horn$years) == !none)
+})
+port <- built$built_volume[built$cell == horn$pixel_id[horn$pixel_cell == horn$intro_cell][1]]
+passed("the introduction site has habitat", !is.na(horn$intro_cell))
+passed("one pixel has room for C_min (x_c / x_min)^zeta adults (Eqs 1, 1a)", {
+  l <- get_landscape(pixel_km, c("DJI", "ERI"), "small", inputs)
+  p <- as.list(with_values(s_J = 1))
+  v <- values_for_draw(p, l)
+  values <- v$climate[[1]]
+  room <- month_density_factor(values$Lambda, values$g) / values$alpha
+  max(abs(room / (30 * (l$x_c / 1000)^0.8) - 1)) < 1e-9
+})
 coarse <- get_landscape(250, horn_iso3, "horn", inputs)
 fine <- get_landscape(25, horn_iso3, "horn", inputs)
 total_L <- sapply(list(horn, coarse, fine), function(l) sum(values_for_draw(as.list(params), l)$L))
@@ -72,16 +104,27 @@ passed("routes match a small example worked out by hand",
        identical(toy$V, c(4, 2, 5)) && identical(names(toy$destinations)[toy$to[1, ]], c("B", "a2")) &&
          identical(toy$share[1, ], c(0.75, 0.25)) && identical(toy$split[1, ], c(0.75, 1)) &&
          identical(toy$destinations[["A"]], 1:3))
+# the same with a unit a3 that has no habitat, on the way out of a1 and b1
+toy <- build_routes(data.frame(unit = c("a1", "a2", "b1"), country = c("A", "A", "B")),
+                    data.frame(from = c("a1", "a1", "a2", "b1", "a3"), to = c("a2", "a3", "a1", "a3", "a1"),
+                               volume = c(1, 3, 2, 5, 8)),
+                    unit_of_cell = c(1, 1, 2, 3), no_habitat = "a3")
+passed("journeys to a unit with no habitat are kept, those from it are not",
+       identical(toy$V, c(4, 2, 5)) && identical(names(toy$destinations)[toy$to[1, ]], c("a3", "a2")) &&
+         identical(toy$destinations[["a3"]], integer(0)) &&
+         sum(draw_jumps(c(40, 0, 0, 7), rep(1, 4), 1, list(routes = toy, unit_of_cell = c(1, 1, 2, 3)))$landed) <= 40)
 small <- get_landscape(50, c("DJI", "ERI"), "small", inputs)
 key <- function(l) paste(l$sites$x, l$sites$y)
 both <- match(key(small), key(horn))
 passed("a smaller region is a cut-out of a larger one", !anyNA(both) &&
-         identical(unname(small$covariates[small$sites$pixel, ]),
-                   unname(horn$covariates[horn$sites$pixel[both], ])))
+         identical(small$x_c[small$sites$pixel], horn$x_c[horn$sites$pixel[both]]))
 
 # one patch per pixel
 by_pixel <- get_landscape(pixel_km, c("DJI", "ERI"), "small", inputs)
 same_draw <- lapply(list(by_pixel, small), function(l) values_for_draw(as.list(params), l))
+passed("creep can end in every cell of the landscape and nowhere else",
+       setequal(na.omit(as.vector(by_pixel$lattice)), seq_along(by_pixel$x_c)) &&
+         all(by_pixel$x_c >= 1000))
 passed("with one patch per pixel, patches are the pixels, all of one size",
        identical(by_pixel$pixel_cell, seq_len(nrow(by_pixel$cells))) &&
          all(abs(by_pixel$cells$land_km2 - pixel_km^2) < 1e-9),
@@ -94,17 +137,18 @@ passed("and habitat and growth add up to those of 50 km patches", {
   max(abs(L / same_draw[[2]]$L - 1), abs(Lf / L / same_draw[[2]]$climate[[1]]$lambda - 1)) < 1e-9
 })
 
-# patch values against the test ground's, where habitat is area. The test ground uses
+# patch values against the test ground's, where every pixel has the same habitat. It uses
 # TerraClimate's own cells, so they differ a little (R/checks/check_equal_area_pixels.R)
-africa_250 <- get_landscape(250, africa_iso3, "africa", inputs)
+even <- inputs
+even$built_volume <- function(pixels) rep(x_min, nrow(pixels))
+africa_250 <- get_landscape(250, africa_iso3, "africa_even", even)
 reference <- read.csv("output/tabular/coarse_patch_monthly_2025.csv", check.names = FALSE)
 patches <- read.csv("output/tabular/coarse_grid_patches.csv")
 patch <- match(paste(africa_250$cells$col, africa_250$cells$row), paste(patches$col, patches$row))
 whole <- !is.na(patch) & africa_250$cells$land_km2 > 0.5 * 250^2 &
   abs(africa_250$cells$land_km2 / patches$land_km2[patch] - 1) < 0.02
 for (s_J in c(0.2, 1)) {
-  flat <- values_for_draw(as.list(with_values(s_J = s_J, zeta_built_volume = 0, zeta_tcb = 0,
-                                              zeta_tcw = 0)), africa_250)$climate[[1]]
+  flat <- values_for_draw(as.list(with_values(s_J = s_J)), africa_250)$climate[[1]]
   difference <- sapply(c(lambda = paste0("lambda_sJ", s_J), g = paste0("g_sJ", s_J), p1 = "p1",
                          theta = "theta"), function(column) {
     expected <- matrix(NA, nrow(patches), 12)
@@ -157,22 +201,45 @@ for (sd_over_cell in c(0.02, 0.2, 1, 3)) {
          sprintf("largest relative error %.1g", max(abs(variance / ((sd_over_cell * 50)^2 * g) - 1))))
 }
 
-# creep alone, from a cell on the coast, drawn both ways: each female, or each cell's number
-creep_only <- as.list(with_values(xi = 40, eps_A = 0))
-creep_draw <- values_for_draw(creep_only, small)
-creep_shares <- expected_shares(creep_only, creep_draw, creep_draw$climate[[1]], m = 7, small)[small$intro_cell, ]
+# creep alone, from a cell on the coast, under both rules for creep that leads to no habitat
+# and drawn both ways: each female, or each cell's number
 from_coast <- replace(numeric(nrow(small$cells)), small$intro_cell, 100)
-for (few in c(Inf, 0)) {
-  moved <- with_seed(4, replicate(4000, draw_creep(from_coast, creep_draw$creep,
-                                                   creep_draw$climate[[1]]$g[, 7], small, few)))
-  often <- creep_shares > 1e-3
-  z <- (rowMeans(moved) - 100 * creep_shares)[often] / sqrt(100 * (creep_shares * (1 - creep_shares))[often] / 4000)
-  spread <- apply(moved, 1, var)[often] / (100 * creep_shares * (1 - creep_shares))[often]
-  passed(sprintf("creep has the mean and variance of Eq 11, drawn by %s", if (few > 0) "female" else "cell"),
-         all(colSums(moved) == 100) && max(abs(z)) < 4 && abs(mean(spread) - 1) < 0.03,
-         sprintf("%d cells, largest z %.1f, variance %.2f to %.2f of a multinomial's", sum(often),
-                 max(abs(z)), min(spread), max(spread)))
+for (searches in 0:1) {
+  creep_only <- as.list(with_values(xi = 40, eps_A = 0, creep_searches = searches))
+  creep_draw <- values_for_draw(creep_only, small)
+  creep_shares <- expected_shares(creep_only, creep_draw, creep_draw$climate[[1]], m = 7, small)[small$intro_cell, ]
+  for (few in c(Inf, 0)) {
+    moved <- with_seed(4, replicate(4000, draw_creep(from_coast, creep_draw$creep,
+                                                     creep_draw$climate[[1]]$g[, 7], small,
+                                                     searches == 1, few)))
+    often <- creep_shares > 1e-3
+    z <- (rowMeans(moved) - 100 * creep_shares)[often] / sqrt(100 * (creep_shares * (1 - creep_shares))[often] / 4000)
+    spread <- apply(moved, 1, var)[often] / (100 * creep_shares * (1 - creep_shares))[often]
+    passed(sprintf("creep has the mean and variance of Eq 11, she %s, drawn by %s",
+                   if (searches) "searches" else "stays", if (few > 0) "female" else "cell"),
+           all(colSums(moved) == 100) && max(abs(z)) < 4 && abs(mean(spread) - 1) < 0.03,
+           sprintf("%d cells, largest z %.1f, variance %.2f to %.2f of a multinomial's", sum(often),
+                   max(abs(z)), min(spread), max(spread)))
+  }
 }
+# long creep from a pixel with little habitat in reach, where drawing again would take too long
+lonely <- by_pixel
+keep <- c(by_pixel$intro_cell, with_seed(5, sample(nrow(by_pixel$cells), 40)))
+lonely$lattice[!lonely$lattice %in% keep] <- NA
+far <- as.list(with_values(xi = 30, eps_A = 0, creep_searches = 1))
+long_table <- creep_table(30, pixel_km, c(1.9, 2))
+offsets <- list(up = lonely$row_at - lonely$row_at[lonely$intro_cell],
+                right = lonely$col_at - lonely$col_at[lonely$intro_cell])
+s <- approx(long_table$g, long_table$sd_cells, 1.95)$y
+long_shares <- rounded_shares(s, offsets$up) * rounded_shares(s, offsets$right)
+long_shares[-keep] <- 0
+long_shares <- long_shares / sum(long_shares)
+moved <- with_seed(6, draw_creep(replace(numeric(length(long_shares)), lonely$intro_cell, 1e5), long_table,
+                                 rep(1.95, length(long_shares)), lonely, searches = TRUE))
+z <- ((moved - 1e5 * long_shares) / sqrt(1e5 * long_shares * (1 - long_shares)))[long_shares > 1e-4]
+passed("she reaches habitat in the right proportions when there is little of it",
+       sum(moved) == 1e5 && all(moved[-keep] == 0) && max(abs(z)) < 4,
+       sprintf("%d of 41 pixels in reach, largest z %.1f", length(z), max(abs(z))))
 
 disperse <- make_disperse(p, draw, values, m = 7, small)
 n_cells <- nrow(small$cells)
@@ -198,11 +265,25 @@ carried <- replace(numeric(nrow(horn$cells)), which(horn$unit_of_cell == unit)[1
 destination <- horn$routes$destinations[[horn$routes$to[unit, 1]]]
 q <- horn$routes$share[unit, 1]
 ratio <- sapply(c(1, 30), function(b) {
-  landed <- with_seed(2, replicate(4000, sum(draw_jumps(carried, rep(1, nrow(horn$cells)), b, horn)[destination])))
+  landed <- with_seed(2, replicate(4000, sum(draw_jumps(carried, rep(1, nrow(horn$cells)), b, horn)$landed[destination])))
   var(landed) / (2000 * q * (1 - q))
 })
 passed("jumps are clumped by group_size", abs(ratio[1] - 1) < 0.1 && abs(ratio[2] / 30 - 1) < 0.1,
        sprintf("variance over a multinomial's: %.2f in groups of 1, %.2f in groups of 30", ratio[1], ratio[2]))
+# females carried to a unit with no habitat die. The Horn at 50 km has some such units
+empty <- which(lengths(horn$routes$destinations) == 0)
+to_empty <- rowSums(horn$routes$share * (horn$routes$to %in% empty), na.rm = TRUE)
+unit <- which.max(to_empty)
+carried <- replace(numeric(nrow(horn$cells)), which(horn$unit_of_cell == unit)[1], 2000)
+jumps <- with_seed(8, replicate(4000, {
+  jump <- draw_jumps(carried, rep(1, nrow(horn$cells)), 1, horn)
+  c(jump$died, sum(jump$landed))
+}))
+z <- (mean(jumps[1, ]) - 2000 * to_empty[unit]) / sqrt(2000 * to_empty[unit] * (1 - to_empty[unit]) / 4000)
+passed("females carried to a unit with no habitat die, and only those",
+       length(empty) > 0 && all(colSums(jumps) == 2000) && abs(z) < 4,
+       sprintf("%d such units; %.1f%% die on average, %.1f%% expected", length(empty),
+               100 * mean(jumps[1, ]) / 2000, 100 * to_empty[unit]))
 passed("landing shares sum to 1 in every destination", {
   sums <- sapply(small$routes$destinations, function(k) sum(draw$L[k] / sum(draw$L[k])))
   max(abs(sums - 1)) < 1e-12
@@ -294,7 +375,13 @@ done <- batch$runs$finished
 passed("under 5% of runs fail", mean(!done) < 0.05)
 passed("no missing data in finished runs", !anyNA(batch$found[done, ]) &&
          !anyNA(batch$parameters_unbounded))
-bad <- rbind(params, with_values(kappa = -1), with_values(s_J = NaN))
+passed("zeta's prior is Normal(0.8, 0.3), cut off at zero", {
+  zeta <- sample_prior(1e5, inputs$priors(), inputs$fixed_parameters(), 1)[, "zeta"]
+  below <- pnorm(0, 0.8, 0.3)
+  p <- c(0.001, 0.025, 0.5, 0.975)
+  all(zeta > 0) && max(abs(ecdf(zeta)(qnorm(below + p * (1 - below), 0.8, 0.3)) - p)) < 0.006
+})
+bad <- rbind(params, with_values(zeta = -1), with_values(s_J = NaN))
 broken <- run_parameters(bad, horn, seed = 1, cores = 2)
 passed("a run that fails is recorded, and the others go on",
        identical(broken$runs$finished, c(TRUE, FALSE, FALSE)) && all(is.na(broken$found[2:3, ])),

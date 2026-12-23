@@ -1,18 +1,19 @@
 # Placeholder inputs for the simulator pipeline (#32).
 #
-# EVERYTHING IN THIS FILE IS MADE UP, or stands in for an input we do not have yet. It is
-# here so that the whole workflow runs, from parameter values to first-detection data.
+# EVERYTHING DEFINED IN THIS FILE IS MADE UP, or stands in for an input we do not have yet.
+# It is here so that the whole workflow runs, from parameter values to first-detection data.
 # Nothing simulated with it is a result.
 #
 # One function per input. Each returns exactly the structure the real input will have. To
 # swap in a real input, write a function with the same arguments and the same return value,
 # and put it in the list:
 #   inputs <- placeholder_inputs()
-#   inputs$habitat_covariates <- read_habitat_covariates
+#   inputs$journeys <- read_journeys
 # A function wrapped in make_placeholder() is reported by placeholder_table(inputs), which
-# every run prints and saves. A real input is not wrapped, so it drops off that list.
+# every run prints and saves. A real input is not wrapped, so it drops off that list. Built
+# volume is the first real one: read_built_volume(), in landscape_functions.R.
 #
-# Nothing is read when this file is sourced. with_seed() is in landscape_functions.R.
+# Nothing is read when this file is sourced.
 
 # ------------------------------------------------------------------ labels
 
@@ -42,49 +43,6 @@ print_placeholders <- function(table) {
   cat(sprintf("  %-20s %s\n  %-20s   waits for: %s (%s)\n", table$input, table$made_up, "",
               table$replaced_by, table$issue), sep = "")
 }
-
-# ------------------------------------------------------------------ helper
-
-# A smooth random surface with mean 0 and variance about 1: a sum of cosine waves with
-# random directions, so it is a function of position alone. A pixel gets the same value on
-# any grid and in any region.
-#   x, y:     position, km
-#   range_km: distance over which the surface changes
-smooth_surface <- function(x, y, range_km, seed, n_waves = 60) {
-  waves <- with_seed(seed, list(x = rnorm(n_waves) / range_km, y = rnorm(n_waves) / range_km,
-                                phase = runif(n_waves, 0, 2 * pi)))
-  total <- numeric(length(x))
-  for (w in seq_len(n_waves)) {
-    total <- total + cos(waves$x[w] * x + waves$y[w] * y + waves$phase[w])
-  }
-  total * sqrt(2 / n_waves)
-}
-
-# ------------------------------------------------------------------ habitat covariates
-
-# MADE UP: three random smooth surfaces that have the names and roles of the real
-# covariates and nothing else to do with them. built_volume has a flat rural background
-# with "towns" of about 50 km that match no real town.
-# REPLACED BY: GHSL built volume (log1p) and MODIS tasselled-cap brightness and wetness from
-# MAP, averaged over the pixels and scaled, as in R/prep_larval_covariates.R.
-# WAITS FOR: the MAP covariates (#32).
-#   pixels: data frame with x and y, in m, in the grid's projection
-# Returns a matrix, pixels x covariates, each scaled to mean 0 and sd 1 over Africa.
-placeholder_habitat_covariates <- make_placeholder(
-  function(pixels) {
-    x <- pixels$x / 1e3
-    y <- pixels$y / 1e3
-    towns <- pmax(smooth_surface(x, y, range_km = 50, seed = 101), 0)
-    # mean and sd of a standard normal cut off below at 0
-    towns <- (towns - 1 / sqrt(2 * pi)) / sqrt(1 / 2 - 1 / (2 * pi))
-    cbind(built_volume = towns,
-          tcb = smooth_surface(x, y, range_km = 300, seed = 102),
-          tcw = smooth_surface(x, y, range_km = 300, seed = 103))
-  },
-  made_up = "built_volume, tcb, tcw: random smooth surfaces",
-  replaced_by = "MAP covariates (GHSL, MODIS) on the pixels",
-  issue = "#32"
-)
 
 # ------------------------------------------------------------------ climate
 
@@ -132,8 +90,10 @@ placeholder_admin_units <- make_placeholder(
 
 # MADE UP: a gravity rule, land area x land area / (distance^2 + 100^2), with a tenth of the
 # journeys when a border is crossed. The constant 0.1 puts V_u at around 1 journey per km2
-# of land. So eps_A reads roughly as the chance of being carried per generation in an
-# average unit, and its prior holds only for these volumes.
+# of land. eps_A and its prior hold only for these volumes.
+# Land is a poor stand-in for people. V_u / L_u, which sets the chance of being carried (Eq 7),
+# is about 0.02 per km2 of habitat on average at zeta = 0.8, but thousands in blocks of desert
+# with hardly any buildings.
 # REPLACED BY: volumes from models fitted to human mobility data: Meta Activity Space within
 # countries, Meta Travel Patterns between them.
 # WAITS FOR: #9.
@@ -192,26 +152,31 @@ placeholder_years <- make_placeholder(
 
 # ------------------------------------------------------------------ fixed parameters
 
-# ASSUMED: carried females move in groups of 30 (README Eqs 10 and 12). The value was
-# chosen for the model, but no data stand behind it.
-# REPLACED BY: nothing. A sensitivity analysis is to try other values.
+# ASSUMED: carried females move in groups of 30 (README Eqs 10 and 12), and the smallest
+# habitat has room for 30 adults (Eq 1a; docs/smallest_habitat/smallest_habitat.md). The values
+# were chosen for the model, but no data settle them.
+# REPLACED BY: nothing. A sensitivity analysis is to try other values: 15 or 60 for C_min.
+# creep_searches switches the rule for creep that leads to no habitat: 0, she stays in her
+# patch; 1, she searches until she finds habitat.
 # Returns a named vector of the parameters that are not inferred.
 placeholder_fixed_parameters <- make_placeholder(
-  function() c(group_size = 30),
-  made_up = "group_size: carried females move in groups of 30, an assumed value",
+  function() c(C_min = 30, group_size = 30, creep_searches = 0),
+  made_up = "C_min and group_size: 30 adults in the smallest habitat, 30 females a group, both assumed",
   replaced_by = "nothing; other values are to be tried in a sensitivity analysis",
-  issue = "#30"
+  issue = "#38, #30"
 )
 
 # ------------------------------------------------------------------ priors
 
-# MADE UP: xi, eps_A, intro_year and intro_females. The others take values already in this
-# repository, for want of better; they were not chosen for this model.
+# MADE UP: xi, eps_A, intro_year and intro_females. s_J and rho take values already in this
+# repository, for want of better; they were not chosen for this model. Only zeta's prior has
+# been argued for (docs/smallest_habitat/smallest_habitat.md).
 # REPLACED BY: priors that are argued for, and checked against the observed data.
-# WAITS FOR: #22 (kappa, s_J, zeta), #3 (introductions), #9 (dispersal).
+# WAITS FOR: #22 (s_J, rho), #3 (introductions), #9 (dispersal).
 # Returns one row per inferred parameter:
-#   distribution, a, b: uniform(a, b), loguniform(a, b), normal(mean a, sd b) or
-#                       logitnormal (between 0 and 1; mean a and sd b on the logit scale)
+#   distribution, a, b: uniform(a, b), loguniform(a, b), normal(mean a, sd b), positivenormal
+#                       (the same, cut off at zero) or logitnormal (between 0 and 1; mean a
+#                       and sd b on the logit scale)
 #   transform: to an unbounded scale for training (#22): logit (between a and b if uniform,
 #              or else between 0 and 1), log or none
 #   basis:     where the numbers come from
@@ -223,13 +188,10 @@ placeholder_priors <- make_placeholder(
     rbind(
       prior("s_J", "uniform", 0.1, 1, "logit",
             "lower end from the hot-site check (#22); shape made up"),
-      prior("zeta_built_volume", "normal", 0, 1, "none", "legacy model's prior"),
-      prior("zeta_tcb", "normal", 0, 1, "none", "legacy model's prior"),
-      prior("zeta_tcw", "normal", 0, 1, "none", "legacy model's prior"),
+      prior("zeta", "positivenormal", 0.8, 0.3, "log",
+            "docs/smallest_habitat/smallest_habitat.md (#38)"),
       prior("xi", "loguniform", 1, 30, "log", "made up; km per generation"),
       prior("eps_A", "loguniform", 1e-6, 1e-2, "log", "made up; tied to the made-up journeys"),
-      prior("kappa", "loguniform", 0.03125, 31.25, "log",
-            "the range tried in R/coarse_growth_test.R (#27); km2 of habitat per adult"),
       prior("intro_year", "uniform", 2000, 2012 + 8 / 12, "logit",
             "made up; any month before the first detection in Djibouti, September 2012"),
       prior("intro_females", "loguniform", 5, 500, "log", "made up; as many males arrive"),
@@ -237,16 +199,17 @@ placeholder_priors <- make_placeholder(
             "legacy model's prior on a yearly rate, not on a rate per search")
     )
   },
-  made_up = "priors: ranges of xi, eps_A and the introduction; the rest borrowed",
+  made_up = "priors: ranges of xi, eps_A and the introduction; s_J and rho borrowed",
   replaced_by = "priors that are argued for",
   issue = "#22, #3, #9"
 )
 
 # ------------------------------------------------------------------ all inputs
 
-# The inputs of a run, by name. Replace an element to swap in a real input.
+# The inputs of a run, by name. Replace an element to swap in a real input. built_volume is
+# real; the others are placeholders.
 placeholder_inputs <- function() {
-  list(habitat_covariates = placeholder_habitat_covariates,
+  list(built_volume = read_built_volume,
        climate = placeholder_climate,
        admin_units = placeholder_admin_units,
        journeys = placeholder_journeys,
