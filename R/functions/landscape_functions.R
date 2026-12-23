@@ -346,7 +346,9 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
 # ------------------------------------------------------------------ cache
 
 # Build a landscape, or read it from the cache if nothing it is made from has changed: the
-# settings, the input functions, the code and the input files.
+# settings, x_min, the input functions, the code and the input files listed below. It does not
+# notice changes to other things an input uses: a file that is not listed, or a function
+# defined elsewhere. After such a change, delete the landscape's file or give another name.
 #   name: short name of the region, used in the file name
 get_landscape <- function(cell_km = 50, region = africa_iso3, name = "africa",
                           inputs = placeholder_inputs(), dir = "output/landscapes") {
@@ -355,7 +357,7 @@ get_landscape <- function(cell_km = 50, region = africa_iso3, name = "africa",
   files <- c("output/tabular/pixels.RDS", built_volume_path,
              "output/tabular/effective_growth_lookup.RDS",
              "output/rasters/climate/pixel_tmean_2025.tif", mtm_path)
-  key <- list(cell_km, region, lapply(inputs, function(f) deparse(f)),
+  key <- list(cell_km, region, x_min, lapply(inputs, function(f) deparse(f)),
               unname(tools::md5sum(file.path("R/functions", code))),
               file.info(files)[c("size", "mtime")])
 

@@ -167,7 +167,11 @@ draw_creep <- function(females, creep, g, landscape, searches = FALSE, few = NUL
 
 # Females still searching after many draws have little habitat within reach. Drawing again
 # until they find it is the same as one draw over the cells in reach, their own included, in
-# proportion to the kernel's shares.
+# proportion to the kernel's shares (Eq 11).
+#   females: females still searching, by cell
+#   home:    the cells that have any
+#   s:       the matched standard deviation of creep in each home cell, in cells
+# Returns females by cell, all of them in cells with habitat.
 search_nearby <- function(females, home, s, landscape) {
   out <- numeric(length(females))
   for (i in seq_along(home)) {
@@ -297,11 +301,11 @@ expected_shares <- function(p, draw, values, m, landscape) {
   n <- nrow(landscape$cells)
   cells <- landscape$cells
   creep <- diag(n)
+  widest <- max(diff(range(cells$col)), diff(range(cells$row)))
   if (p$xi > 0) {
     for (l in seq_len(n)) {
       sd_km <- p$xi * sqrt(values$g[l, m])
-      reach <- max(abs(outer(cells$col, cells$col, "-")), abs(outer(cells$row, cells$row, "-")),
-                   3, ceiling(6 * sd_km / landscape$cell_km) + 1)
+      reach <- max(widest, 3, ceiling(6 * sd_km / landscape$cell_km) + 1)
       axis <- creep_axis_shares(sd_km, landscape$cell_km, reach)
       creep[l, ] <- axis[cells$col - cells$col[l] + reach + 1] *
         axis[cells$row - cells$row[l] + reach + 1]

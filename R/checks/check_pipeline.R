@@ -1,13 +1,14 @@
 # Checks of the simulator pipeline (#32). They test the code, not the model: several
 # inputs are placeholders (R/functions/placeholder_inputs.R).
 #
-#   1. landscape: only pixels with habitat are kept, and the port and every site where the
-#      mosquito was found are among them; shares sum to 1; landscapes of different cell widths
-#      and regions hold the same pixels, with the same values; patch values match
-#      R/coarse_patch_values.R, which uses TerraClimate's own cells
+#   1. landscape: buildings on the coast are kept; only pixels with habitat are kept, and the
+#      port and every site where the mosquito was found are among them; shares sum to 1;
+#      landscapes of different cell widths and regions hold the same pixels, with the same
+#      values; patch values match R/coarse_patch_values.R, which uses TerraClimate's own cells
 #   2. dispersal: females are conserved, apart from those carried to a unit with no habitat;
-#      the mean of many draws matches Eq 8, under both rules for creep that leads to no
-#      habitat; creep has the right variance, whatever g is
+#      the chance of being carried is Eq 7; the mean of many draws matches Eq 8, under both
+#      rules for creep that leads to no habitat, and with units that have none; creep has the
+#      right variance, whatever g is
 #   3. the run: with creep and jumps off it is simulate_growth(), exactly; the same seed gives
 #      the same result; no missing or negative values
 #   4. detection: weights sum to 1 over a cell; search outcomes match Eqs 21-22
@@ -55,6 +56,13 @@ pixels <- readRDS("output/tabular/pixels.RDS")
 built <- readRDS(built_volume_path)
 passed("every pixel has a built volume", identical(built$cell, pixels$cell) &&
          !anyNA(built$built_volume) && all(built$built_volume >= 0))
+ghsl <- terra::rast("data/GHSL/GHS_BUILT_V_E2020_GLOBE_R2023A_4326_30ss_V1_0.tif")
+around_port <- c(42.9, 43.4, 11.4, 11.8)      # Djibouti city: part of it is in pixels at sea
+kept <- sum(built$built_volume[pixels$lon > around_port[1] & pixels$lon < around_port[2] &
+                                 pixels$lat > around_port[3] & pixels$lat < around_port[4]]) /
+  sum(terra::values(terra::crop(ghsl, terra::ext(around_port))), na.rm = TRUE)
+passed("buildings on the coast are kept", abs(kept - 1) < 0.02,
+       sprintf("%.1f%% of the volume around Djibouti city", 100 * kept))
 is_habitat <- pixels$country %in% horn_iso3 & built$built_volume >= 1000
 passed("the landscape keeps the pixels with at least 1,000 m3, and no others",
        setequal(horn$pixel_id, pixels$cell[is_habitat]) &&
@@ -71,15 +79,28 @@ passed("and those with none found nothing, and cannot in a simulation", {
     all(draw_search_outcomes(matrix(1e9, nrow(horn$sites), length(horn$years)), 1, horn$searches,
                              horn$years) == !none)
 })
-port <- built$built_volume[built$cell == horn$pixel_id[horn$pixel_cell == horn$intro_cell][1]]
-passed("the introduction site has habitat", !is.na(horn$intro_cell))
+port <- inputs$introduction_site()
+port <- find_pixel(data.frame(x = port[["lon"]], y = port[["lat"]]), pixels)
+passed("the introduction site has habitat, and the introduction is in its cell",
+       built$built_volume[port] >= 1000 &&
+         identical(horn$pixel_cell[match(pixels$cell[port], horn$pixel_id)], horn$intro_cell),
+       sprintf("%.3g m3", built$built_volume[port]))
 passed("one pixel has room for C_min (x_c / x_min)^zeta adults (Eqs 1, 1a)", {
   l <- get_landscape(pixel_km, c("DJI", "ERI"), "small", inputs)
-  p <- as.list(with_values(s_J = 1))
-  v <- values_for_draw(p, l)
-  values <- v$climate[[1]]
-  room <- month_density_factor(values$Lambda, values$g) / values$alpha
-  max(abs(room / (30 * (l$x_c / 1000)^0.8) - 1)) < 1e-9
+  error <- sapply(c(15, 30, 60), function(C_min) {
+    values <- values_for_draw(as.list(with_values(s_J = 1, C_min = C_min)), l)$climate[[1]]
+    room <- month_density_factor(values$Lambda, values$g) / values$alpha
+    max(abs(room / (C_min * (l$x_c / 1000)^0.8) - 1))
+  })
+  max(error) < 1e-9
+}, "C_min of 15, 30 and 60")
+passed("changing x_min in a session gives a new landscape", {
+  count <- function() length(get_landscape(250, c("DJI", "ERI"), "x_min", inputs, dir = tempdir())$x_c)
+  before <- count()
+  x_min <- 1e4
+  after <- count()
+  x_min <- 1e3
+  after < before && count() == before
 })
 coarse <- get_landscape(250, horn_iso3, "horn", inputs)
 fine <- get_landscape(25, horn_iso3, "horn", inputs)
@@ -191,6 +212,11 @@ draw <- values_for_draw(p, small)
 values <- draw$climate[[1]]
 expected <- expected_shares(p, draw, values, m = 7, small)
 passed("expected shares (Eq 8) sum to 1 from every cell", max(abs(rowSums(expected) - 1)) < 1e-12)
+passed("the chance of being carried is Eq 7", {
+  unit <- small$unit_of_cell
+  hazard <- 5 * small$routes$V[unit] / as.vector(tapply(draw$L, unit, sum))[unit]
+  max(abs(values$P - (1 - exp(-values$g * hazard)))) < 1e-12
+}, sprintf("%.2g to %.2g a month", min(values$P), max(values$P)))
 for (sd_over_cell in c(0.02, 0.2, 1, 3)) {
   creep <- creep_table(sd_over_cell * 50, 50, c(0.45, 2.13))
   g <- seq(0.45, 2.13, length.out = 50)
@@ -284,6 +310,31 @@ passed("females carried to a unit with no habitat die, and only those",
        length(empty) > 0 && all(colSums(jumps) == 2000) && abs(z) < 4,
        sprintf("%d such units; %.1f%% die on average, %.1f%% expected", length(empty),
                100 * mean(jumps[1, ]) / 2000, 100 * to_empty[unit]))
+# the whole of dispersal, deaths included, under both rules for creep that leads to no habitat
+start <- numeric(nrow(horn$cells))
+start[match(order(-to_empty)[1:3], horn$unit_of_cell)] <- c(900, 400, 7)
+with_deaths <- parallel::mclapply(0:1, function(searches) {
+  p <- as.list(with_values(xi = 60, eps_A = 20, creep_searches = searches))
+  draw <- values_for_draw(p, horn)
+  values <- draw$climate[[1]]
+  disperse <- make_disperse(p, draw, values, m = 7, horn)
+  moved <- with_seed(9 + searches, replicate(2000, disperse(start)))
+  list(moved = moved, mean = drop(start %*% expected_shares(p, draw, values, m = 7, horn)),
+       died = sum(start * values$P[, 7] * to_empty[horn$unit_of_cell]))
+}, mc.cores = 2)
+stopifnot(vapply(with_deaths, is.list, logical(1)))
+z_of <- function(draws, mean) (mean(draws) - mean) / (sd(draws) / sqrt(length(draws)))
+for (searches in 0:1) {
+  now <- with_deaths[[searches + 1]]
+  often <- which(now$mean > 0.05)
+  z <- vapply(often, function(k) z_of(now$moved[k, ], now$mean[k]), numeric(1))
+  died <- sum(start) - colSums(now$moved)
+  passed(sprintf("with units that have no habitat, arrivals and deaths match Eq 8, she %s",
+                 if (searches) "searches" else "stays"),
+         max(abs(z)) < 4.5 && abs(sd(z) - 1) < 0.35 && abs(z_of(died, now$died)) < 4,
+         sprintf("%d cells, largest z %.1f; %.1f of %d die on average, %.1f expected",
+                 length(often), max(abs(z)), mean(died), sum(start), now$died))
+}
 passed("landing shares sum to 1 in every destination", {
   sums <- sapply(small$routes$destinations, function(k) sum(draw$L[k] / sum(draw$L[k])))
   max(abs(sums - 1)) < 1e-12
