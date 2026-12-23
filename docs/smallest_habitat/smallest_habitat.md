@@ -65,12 +65,12 @@ Share of habitat pixels occupied in the fifth year, with creep only, in Djibouti
 
 | Adults in the smallest habitat | $\xi$ = 10 km, $\zeta$ = 0.3 | $\xi$ = 10 km, $\zeta$ = 0.6 | $\xi$ = 3 km, $\zeta$ = 0.3 |
 |--:|--:|--:|--:|
-| 8 | 1.6% | 25% | not run |
-| 15 | 28% | 60% | 0.3% |
-| **30** | **61%** | **87%** | **0.8%** |
-| 60 | 89% | 96% | 2.0% |
+| 8 | 1.0% | 26% | not run |
+| 15 | 29% | 60% | 0.4% |
+| **30** | **63%** | **89%** | **0.9%** |
+| 60 | 89% | 96% | 1.9% |
 
-- **Setup:** 50 females and 50 males arrive at the port in January, $s_J$ is 0.3, and the climate is the placeholder. Each figure averages four runs. The four behind the 61% ranged from 58 to 63%, so differences of a few points mean nothing.
+- **Setup:** 50 females and 50 males arrive at the port in January, $s_J$ is 0.3, and the climate is the placeholder. Each figure averages four runs. The four behind the 63% ranged from 58 to 66%, so differences of a few points mean nothing.
 - **$C_{\min}$, $\zeta$ and $\xi$ act together,** so fixing $C_{\min}$ leaves $\zeta$ and $\xi$ to explain the speed of spread.
 
 ### Why not 15 or 60
@@ -117,10 +117,10 @@ The question is what happens to a female whose creep ends in a pixel with no hab
 | Rule | $\xi$ = 3 km | $\xi$ = 10 km |
 |:--|--:|--:|
 | She is lost | 0.6% | 30% |
-| **She stays** | **0.8%** | **61%** |
-| She searches | 2.1% | 88% |
+| **She stays** | **0.9%** | **63%** |
+| She searches | 1.9% | 88% |
 
-Staying is also what already happens at the coast. The first row comes from a one-off test on 22 December that is not in `calculations.R`. In that test, staying gave 0.8% and 59%.
+Staying is also what already happens at the coast. The first row comes from a one-off test on 22 December that is not in `calculations.R`. It used the built-volume layer of that day, without the [buildings on the coast](#buildings-on-the-coast), and staying gave 0.8% and 59%.
 
 ## Why a jump can kill her
 
@@ -146,8 +146,8 @@ Room per m³ of building is the same everywhere at $\zeta$ = 1: 0.03 adults, or 
 | 0.23 (lower 2.5% of the prior) | 66 | 450 | 65 million |
 | 0.4 | 120 | 3,300 | 150 million |
 | **0.8** | **460** | **370,000** | **1.8 billion** |
-| 1 | 910 | 3.9 million | 8.4 billion |
-| 1.2 | 1,800 | 41 million | 47 billion |
+| 1 | 910 | 3.9 million | 8.5 billion |
+| 1.2 | 1,800 | 41 million | 48 billion |
 | 1.39 (upper 2.5%) | 3,400 | 380 million | 270 billion |
 
 ### The middle, 0.8
@@ -187,7 +187,7 @@ Weakly, with the current placeholder prior for $\rho$. We simulated outcomes at 
 | **0.3** | **0.23** | **0.10** |
 | 0.4 | 0.26 | 0.11 |
 
-- **$\rho$ decides it.** At $\rho$ = 0.01, 93% of the searches would almost surely succeed once the mosquito has settled ($\zeta$ = 0.8, $s_J$ = 0.3). More adults then change nothing. At 0.0001, 32% would.
+- **$\rho$ decides it.** At $\rho$ = 0.01, 93% of the searches would almost surely succeed once the mosquito has settled ($\zeta$ = 0.8, $s_J$ = 0.3). More adults then change nothing. At 0.0001, 36% would.
 - **$\zeta$ and $\rho$ trade off.** Many adults that are hard to find look like few that are easy to find. Their correlation after fitting is about −0.75 at $\rho$ around 0.01, and −0.94 at 0.0001. If $\rho$ were known to be 0.01, the SD would be 0.14 instead of 0.23.
 - **The test is probably optimistic.** It replaces creep, jumps and chance with a front that moves out from Djibouti at a constant speed. In a one-off check that is not in the script, its adult numbers matched 24 runs of the full simulator on 25 km cells (median ratio 0.99).
 
@@ -197,13 +197,23 @@ In the third year after the introduction, with creep only (setup as in the table
 
 | $\zeta$ | Habitat pixels occupied, $\xi$ = 10 km | Adults | Occupied, $\xi$ = 3 km |
 |--:|--:|--:|--:|
-| 0.4 | 20% | 0.5 million | 0.5% |
-| 0.6 | 26% | 1.6 million | 0.6% |
-| **0.8** | **31%** | **5.3 million** | **0.8%** |
-| 1 | 35% | 18 million | 0.9% |
-| 1.2 | 39% | 72 million | 0.9% |
+| 0.4 | 22% | 0.6 million | 0.5% |
+| 0.6 | 27% | 1.8 million | 0.7% |
+| **0.8** | **32%** | **5.6 million** | **0.7%** |
+| 1 | 36% | 20 million | 0.9% |
+| 1.2 | 41% | 78 million | 1.0% |
 
 From 0.4 to 1.2, adults rise about 140-fold, but the occupied area only doubles.
+
+## Buildings on the coast
+
+A pixel is in the model only if its centre is on land, and the country boundaries we use are simplified. So some coastal buildings stand in pixels that the model does not have. They count towards the nearest pixel on land, up to 50 km away. Search sites follow the same rule, so a site and the buildings around it stay together.
+
+- **How much it moves:** 1.4% of Africa's built volume, but 20% of Djibouti's, 32% of Cape Verde's and 36% of Comoros's.
+- **Where it matters most:** at the introduction point in Djibouti city. Its pixel has 23.7 million m³ with these buildings and 6.0 million without them.
+- **The cost:** a few pixels take in a whole district. Three pixels in Conakry, Guinea, hold 53, 77 and 91 million m³, because much of the city lies outside the simplified coastline. The fullest pixel in Africa holds 131 million.
+
+The shares come from [`R/built_volume.R`](../../R/built_volume.R). The figures for single pixels come from a one-off comparison on 23 December.
 
 ## A fault in the built-volume layer
 

@@ -93,7 +93,7 @@ h_c = \begin{cases} a_c \left(x_c / x_{\min}\right)^{\zeta} & x_c \ge x_{\min} \
 ```
 
 $h_c$ is the larval habitat in pixel $c$, as an area. It depends on one covariate, built volume, because *An. stephensi* is mainly found in man-made water containers. In eastern Ethiopia, for example, it made up 95.8% of the *Anopheles* larvae in artificial habitats, but 5.8% of those in natural ones ([doi:10.1186/s12936-025-05527-y](https://doi.org/10.1186/s12936-025-05527-y)).
-- **$x_c$ is the pixel's built volume:** the total volume of its buildings above ground in 2020, in m³, non-residential ones included. It comes from the Global Human Settlement Layer (GHSL, release R2023A) and is not standardised.
+- **$x_c$ is the pixel's built volume:** the total volume of its buildings above ground in 2020, in m³, non-residential ones included. It comes from the Global Human Settlement Layer (GHSL, release R2023A) and is not standardised. Coastal buildings that stand in a pixel centred at sea count towards the nearest pixel on land, up to 50 km away, as search sites do.
 - **$x_{\min}$ = 1,000 m³ is the smallest built volume that counts as habitat.** A pixel with less has none. This keeps 38% of Africa's pixels, and all 107 sites where the mosquito has been found.
 - **$a_c$ is the pixel's area,** 12.8 km² everywhere. It gives $h_c$ its units: a pixel with exactly $x_{\min}$ has habitat equal to its area.
 - **$\zeta$ sets how fast habitat grows with built volume.** At 0, every pixel with habitat has the same amount. At 1, habitat is proportional to built volume. Below 1, buildings in big towns provide less each. $\zeta$ is inferred, with the prior Normal(0.8, 0.3) cut off at zero.
@@ -520,7 +520,7 @@ Statuses marked "open" are still to be decided.
 | $P^A_{\ell,t}$ | Probability that a mated female in patch $\ell$ is carried in month $t$ (7) | 0 to 1 | $\ell$, $t$ | derived |
 | $B$ | Group size: how many mated females are carried together, in effect (10), (12) | 30 | — | fixed plug-in (assumed) |
 | $\gamma_B(n)$ | Dirichlet concentration that makes $n$ females move as if in groups of $B$ (10) | ≥ 0 | — | derived |
-| $d^A_{\ell k,t}$ | Expected share of mated females moving from $\ell$ to $k$ in month $t$ (8) | 0 to 1; each row sums to 1 | $\ell$, $k$, $t$ | derived |
+| $d^A_{\ell k,t}$ | Expected share of mated females moving from $\ell$ to $k$ in month $t$ (8) | 0 to 1; each row sums to 1, less the share carried to destinations with no habitat | $\ell$, $k$, $t$ | derived |
 | $S^A$ | Survival during dispersal (sister-model notation) | 1 | — | fixed plug-in |
 
 **Population dynamics**
@@ -601,7 +601,7 @@ The whole model description is provisional. These points are still open.
 **Scope and resolution**
 
 11. **Introductions.** The model has one, at Djibouti, as an interim rule. Whether there were several, where, and how to infer them is left to [#3](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/3).
-12. **Resolution.** The aim is one patch per pixel, with a readable reference version in R and a faster version for GPUs ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)). In R, 18 years over the whole of Africa take about 13 minutes on pixels, for 80 million adults. Whether the GPU version is fast enough for inference is not known yet. Monthly steps are decided for this repository; whether it can share one clock with the sister repository is discussed in [#21](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/21).
+12. **Resolution.** The aim is one patch per pixel, with a readable reference version in R and a faster version for GPUs ([#29](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/29)). In R, 21 years over the whole of Africa take 70 to 80 minutes on pixels, for 1.1 billion adults. Whether the GPU version is fast enough for inference is not known yet. Monthly steps are decided for this repository; whether it can share one clock with the sister repository is discussed in [#21](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/21).
 
 **Detection data**
 

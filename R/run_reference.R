@@ -10,8 +10,8 @@
 #
 # Run from the project root:
 #   Rscript R/run_reference.R          the Horn of Africa, 6 parameter sets, about 40 minutes
-#   Rscript R/run_reference.R africa   the whole of Africa, the first set only, about 70 minutes
-#                                      and 5 GB of memory
+#   Rscript R/run_reference.R africa   the whole of Africa, the first set only, about 75 minutes
+#                                      and 4 GB of memory
 
 for (file in c("pixel_functions.R", "detection_records.R", "effective_growth_functions.R",
                "growth_simulation_functions.R",
