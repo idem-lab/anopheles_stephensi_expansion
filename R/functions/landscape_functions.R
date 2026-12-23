@@ -12,6 +12,10 @@
 # habitat, admin units, search sites; R/functions/pixel_functions.R) and then summed to cells.
 # A cell is a square of whole pixels, or a single one. So landscapes with different cell
 # widths describe the same world.
+#
+# Pixels with no larval habitat (README Eq 1) can never hold a mosquito, so they are left out
+# of the landscape, and so are cells that have no other pixels. What they still do is refuse
+# creeping females, and lose the females carried to a unit that has no habitat at all.
 
 # ------------------------------------------------------------------ constants
 
@@ -21,6 +25,12 @@ horn_iso3 <- c("DJI", "ERI", "ETH", "KEN", "SDN", "SOM", "SSD")
 # The TerraClimate temperatures come in steps of 0.005 C, so growth is tabulated at that
 # step and each pixel holds a row number of the table.
 temperature_step <- 0.005
+
+# The smallest built volume that counts as larval habitat, m3 per pixel (README Eq 1). The
+# reasons for the value are in docs/smallest_habitat/smallest_habitat.md.
+x_min <- 1e3
+
+built_volume_path <- "output/tabular/pixel_built_volume.RDS"
 
 # ------------------------------------------------------------------ helpers
 
@@ -76,6 +86,17 @@ read_searches <- function(path = mtm_path) {
   searches[order(searches$year, searches$country, searches$x, searches$y), ]
 }
 
+# ------------------------------------------------------------------ built volume
+
+# The built volume x_c of each pixel, m3 (README Eq 1), from R/built_volume.R.
+#   pixels: data frame with cell, the pixel's cell number in the raster of pixels
+read_built_volume <- function(pixels, path = built_volume_path) {
+  built <- readRDS(path)
+  built$built_volume[match(pixels$cell, built$cell)]
+}
+
+# ------------------------------------------------------------------ places
+
 # The pixel of each point: the one that contains it, or else the nearest within 50 km, as in
 # the legacy model. NA if there is none. Returns row numbers of pixels.
 #   points: data frame with x and y, longitude and latitude
@@ -110,22 +131,29 @@ growth_table <- function(temperature, year, lookup) {
 }
 
 # Routes for jumps, from the journeys of the inputs (README, "Dispersal: creep and jump").
-# Units and countries without a cell drop out, and with them the journeys to and from them.
+# Journeys to a unit or country with no habitat stay in: the females they carry are lost.
+# Other units and countries without a cell drop out, and with them the journeys to and from
+# them: those outside the region, and units too small to have a cell of a coarse grid.
 #   units:   data frame with unit and country, the units that hold a cell
 #   journeys: data frame with from, to and volume
 #   unit_of_cell: row of units for each cell
+#   no_habitat: names of the units and countries in the region with no habitat
 # Returns:
 #   V:        each unit's journeys to all its destinations
 #   to, share: units x routes: the destination and its share q, largest first
 #   split:    the chance of taking each route for a female who took none of those before it
-#   destinations: list of the cells in each destination: the units, then the countries
-build_routes <- function(units, journeys, unit_of_cell) {
+#   destinations: list of the cells in each destination: the units, then the countries, then
+#             those with no habitat, which have no cells
+build_routes <- function(units, journeys, unit_of_cell, no_habitat = character(0)) {
   stopifnot(!anyDuplicated(units$unit), all(journeys$volume > 0))
   countries <- sort(unique(units$country))
   destinations <- c(split(seq_along(unit_of_cell), factor(unit_of_cell, seq_len(nrow(units)))),
                     split(seq_along(unit_of_cell), factor(units$country[unit_of_cell], countries)))
   names(destinations) <- c(units$unit, countries)
-  stopifnot(all(lengths(destinations) > 0), !anyDuplicated(names(destinations)))
+  stopifnot(all(lengths(destinations) > 0))
+  destinations[no_habitat] <- rep(list(integer(0)), length(no_habitat))
+  stopifnot(!anyDuplicated(names(destinations)),
+            length(destinations) == nrow(units) + length(countries) + length(no_habitat))
 
   from <- match(journeys$from, units$unit)
   to <- match(journeys$to, names(destinations))
@@ -175,6 +203,8 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
   lookup <- readRDS(lookup_path)
   pixels <- readRDS(pixels_path)
   pixels$area_km2 <- pixel_km^2
+  pixels$x_c <- inputs$built_volume(pixels)
+  stopifnot(!anyNA(pixels$x_c), pixels$x_c >= 0)
 
   # ---- things defined over the whole of Africa, so that a region is a cut-out of it
 
@@ -224,7 +254,20 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
   own <- pixels$country == cells$country[cell]
   cells$unit <- largest_share(cell[own], pixels$unit[own], area[own])
 
-  # the cell at each place of the lattice, with a border of empty places
+  # ---- only habitat is kept (README Eq 1)
+
+  habitat <- pixels$x_c >= x_min
+  no_habitat <- c(setdiff(pixels$unit, pixels$unit[habitat]),
+                  setdiff(pixels$country, pixels$country[habitat]))
+  has_habitat <- tabulate(cell[habitat], nrow(cells)) > 0
+  cells <- cells[has_habitat, ]
+  rownames(cells) <- NULL
+  pixels <- pixels[habitat, ]
+  area <- pixels$area_km2
+  cell <- match(cell[habitat], which(has_habitat))
+
+  # the cell at each place of the lattice, with a border of empty places. Places at sea,
+  # outside the region or with no habitat are empty too: creep cannot end there
   col_at <- cells$col - min(cells$col) + 2
   row_at <- cells$row - min(cells$row) + 2
   lattice <- matrix(NA_integer_, max(row_at) + 1, max(col_at) + 1)
@@ -234,9 +277,11 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
 
   units <- all_units[match(sort(unique(cells$unit)), all_units$unit), ]
   unit_of_cell <- match(cells$unit, units$unit)
-  routes <- build_routes(units, journeys, unit_of_cell)
+  # a unit without habitat of its own can still hold a cell that lies partly in its neighbour
+  routes <- build_routes(units, journeys, unit_of_cell,
+                         setdiff(no_habitat, c(units$unit, units$country)))
 
-  # ---- climate and habitat
+  # ---- climate
 
   climate <- inputs$climate(pixels, years)
   stopifnot(length(climate$index) == length(years), climate$index %in% seq_along(climate$temperature))
@@ -244,51 +289,56 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
                 MoreArgs = list(lookup = lookup))
   growth <- lapply(growth, function(tab) {
     # area-weighted for now: how to average p1 and theta is open (#25)
+    habitat_km2 <- sum_by_cell(area, cell)[, 1]
     cell_mean <- function(values) {
       vapply(1:12, function(m) sum_by_cell(area * values[tab$row[, m], m], cell)[, 1],
-             numeric(nrow(cells))) / cells$land_km2
+             numeric(nrow(cells))) / habitat_km2
     }
     tab$p1 <- matrix(cell_mean(tab$p1), ncol = 12)
     tab$theta <- matrix(cell_mean(tab$theta), ncol = 12)
     tab
   })
 
-  covariates <- inputs$habitat_covariates(pixels)
-  stopifnot(identical(colnames(covariates), c("built_volume", "tcb", "tcw")),
-            nrow(covariates) == nrow(pixels), !anyNA(covariates))
-
   # ---- searches
 
+  # a site with no habitat has no pixel, no cell and no row in sites
   searches$pixel <- match(searches$pixel_cell, pixels$cell)
   searches$cell <- cell[searches$pixel]
   searches$pixel_cell <- NULL
   rownames(searches) <- NULL
-  stopifnot(!anyNA(searches))
-  first <- !duplicated(searches[c("x", "y")])
+  stopifnot(!anyNA(searches[setdiff(names(searches), c("pixel", "cell"))]))
+  first <- !duplicated(searches[c("x", "y")]) & !is.na(searches$pixel)
   sites <- searches[first, c("x", "y", "country", "pixel", "cell")]
   rownames(sites) <- NULL
   searches$site <- match(paste(searches$x, searches$y), paste(sites$x, sites$y))
 
+  intro_cell <- cell[match(site, pixels$cell)]
+  if (is.na(intro_cell)) stop("the introduction site has no habitat")
+
   list(
     cell_km = cell_km, region = region, years = years,
     sigma = attr(lookup, "levers")$sigma,
-    cells = cells,                    # one row per cell: lattice position, land, country, unit
+    cells = cells,                    # one row per cell with habitat: lattice position, land
+                                      # (with or without habitat), country, unit
     lattice = lattice,                # the cell at each lattice place, NA where there is none
     row_at = row_at, col_at = col_at, # where each cell is in the lattice
     units = units,                    # the admin units that hold a cell
     unit_of_cell = unit_of_cell,
     routes = routes,                  # jumps, see build_routes()
-    pixel_id = pixels$cell,           # each pixel's cell number in the raster of pixels
+    pixel_id = pixels$cell,           # each pixel's cell number in the raster of pixels; only
+                                      # pixels with habitat are kept
     pixel_cell = cell,                # the cell of each pixel, in increasing order
     pixel_area = area,                # km2
-    covariates = covariates,          # pixels x habitat covariates
+    x_c = pixels$x_c,                 # built volume of each pixel, m3
+    x_min = x_min,                    # the smallest that counts as habitat, m3
     growth = growth,                  # one growth_table() per climate year; p1, theta by cell
     climate_index = climate$index,    # the element of growth each simulated year uses
-    sites = sites,                    # the places that were searched
+    sites = sites,                    # the searched places that have habitat
     searches = searches,              # one row per site and year searched: site is the row in
-                                      # sites, and found is the observed outcome
+                                      # sites, NA if the site has no habitat, and found is the
+                                      # observed outcome
     searches_too_far = sum(too_far),  # searches over 50 km from land, dropped
-    intro_cell = cell[match(site, pixels$cell)],
+    intro_cell = intro_cell,
     placeholders = placeholder_table(inputs)
   )
 }
@@ -296,15 +346,18 @@ build_landscape <- function(cell_km = 50, region = africa_iso3, inputs = placeho
 # ------------------------------------------------------------------ cache
 
 # Build a landscape, or read it from the cache if nothing it is made from has changed: the
-# settings, the input functions, the code and the input files.
+# settings, x_min, the input functions, the code and the input files listed below. It does not
+# notice changes to other things an input uses: a file that is not listed, or a function
+# defined elsewhere. After such a change, delete the landscape's file or give another name.
 #   name: short name of the region, used in the file name
 get_landscape <- function(cell_km = 50, region = africa_iso3, name = "africa",
                           inputs = placeholder_inputs(), dir = "output/landscapes") {
   code <- c("landscape_functions.R", "placeholder_inputs.R", "effective_growth_functions.R",
             "pixel_functions.R", "detection_records.R")
-  files <- c("output/tabular/pixels.RDS", "output/tabular/effective_growth_lookup.RDS",
+  files <- c("output/tabular/pixels.RDS", built_volume_path,
+             "output/tabular/effective_growth_lookup.RDS",
              "output/rasters/climate/pixel_tmean_2025.tif", mtm_path)
-  key <- list(cell_km, region, lapply(inputs, function(f) deparse(f)),
+  key <- list(cell_km, region, x_min, lapply(inputs, function(f) deparse(f)),
               unname(tools::md5sum(file.path("R/functions", code))),
               file.info(files)[c("size", "mtime")])
 

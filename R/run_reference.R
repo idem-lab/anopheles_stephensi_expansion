@@ -9,9 +9,9 @@
 #   output/figures/pipeline/reference_<region>_<set>.png
 #
 # Run from the project root:
-#   Rscript R/run_reference.R          the Horn of Africa, 5 parameter sets, about 15 minutes
-#   Rscript R/run_reference.R africa   the whole of Africa, the first set only, about 15 minutes
-#                                      and 5 GB of memory
+#   Rscript R/run_reference.R          the Horn of Africa, 6 parameter sets, about 40 minutes
+#   Rscript R/run_reference.R africa   the whole of Africa, the first set only, about 75 minutes
+#                                      and 4 GB of memory
 
 for (file in c("pixel_functions.R", "detection_records.R", "effective_growth_functions.R",
                "growth_simulation_functions.R",
@@ -25,17 +25,18 @@ region_name <- if (africa) "africa" else "horn"
 region <- if (africa) africa_iso3 else horn_iso3
 seed <- 1
 
-# Each set changes one or two values of the first. kappa stays at 0.3 km2 per adult or less, so
-# that an average pixel has room for at least 40 adults.
+# Each set changes one or two values of the first. The last one covers the other rule for creep
+# that leads to no habitat.
 inputs <- placeholder_inputs()
-base <- c(s_J = 0.3, zeta_built_volume = 0.5, zeta_tcb = -0.2, zeta_tcw = 0.2, xi = 10, eps_A = 1e-5,
-          kappa = 0.3, intro_year = 2005, intro_females = 50, rho = 0.01, inputs$fixed_parameters())
+base <- c(s_J = 0.3, zeta = 0.8, xi = 10, eps_A = 1e-5, intro_year = 2005, intro_females = 50,
+          rho = 0.01, inputs$fixed_parameters())
 sets <- rbind(
   "1_base" = base,
   "2_short_creep" = replace(base, "xi", 5),
   "3_long_creep_no_jumps" = replace(base, c("xi", "eps_A"), c(20, 0)),
   "4_low_growth" = replace(base, "s_J", 0.15),
-  "5_dense" = replace(base, "kappa", 0.1)
+  "5_small_zeta" = replace(base, "zeta", 0.4),
+  "6_creep_searches" = replace(base, "creep_searches", 1)
 )
 if (africa) sets <- sets[1, , drop = FALSE]
 

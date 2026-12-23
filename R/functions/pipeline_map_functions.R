@@ -13,7 +13,8 @@ cell_raster <- function(values, landscape) {
 }
 
 # Two maps side by side, saved as a PNG: the year each cell was first occupied, with the
-# simulated search outcomes; and the adults per km2 of land in the last year.
+# simulated search outcomes; and the adults per km2 of land in the last year. Grey cells have
+# larval habitat but were never occupied; land left white has none.
 #   result: from simulate_detections(summary = TRUE)
 map_simulation <- function(result, landscape, path) {
   world <- terra::project(geodata::world(level = 0, path = "~/build"), grid_crs)
@@ -27,7 +28,7 @@ map_simulation <- function(result, landscape, path) {
   on.exit(dev.off())
   par(mfrow = c(1, 2), oma = c(1.5, 0, 0, 0))
 
-  # land that is never occupied, under the colours
+  # habitat that is never occupied, under the colours
   land <- cell_raster(rep(1, nrow(landscape$cells)), landscape)
   base <- function(title) {
     terra::plot(land, col = "#efefef", legend = FALSE, axes = FALSE, main = title,
@@ -56,6 +57,7 @@ map_simulation <- function(result, landscape, path) {
   }
   terra::lines(world, col = "#474747", lwd = 0.7)
 
-  mtext("Simulated with PLACEHOLDER inputs: not a result", side = 1, outer = TRUE, cex = 0.9,
+  mtext("Grey: habitat, never occupied. White: no habitat. Simulated with PLACEHOLDER inputs: not a result",
+        side = 1, outer = TRUE, cex = 0.9,
         col = "#666666")
 }

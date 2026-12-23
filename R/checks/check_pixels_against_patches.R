@@ -9,7 +9,7 @@
 #      January 2018. The spread is measured on the same 50 km squares for every patch width.
 #
 # "Room for C adults" means C = L / kappa: what the patch would hold in constant conditions
-# if growth were very fast (README Eq 16). The script only reports.
+# if growth were very fast (README Eqs 1a and 16). The script only reports.
 #
 # Output: output/pipeline/pixels_against_patches.csv, one row per run
 # Run from the project root: Rscript R/checks/check_pixels_against_patches.R   (about 15 minutes)
@@ -47,25 +47,29 @@ for (temperature in c(20, 25, 30)) {
 # ------------------------------------------------------------------ 2. spread
 
 n_runs <- 4
+# every pixel is a smallest habitat, so C_min sets the room of them all
 inputs <- placeholder_inputs()
+inputs$built_volume <- function(pixels) rep(x_min, nrow(pixels))
 widths <- c(50, 25, pixel_km)
-landscapes <- lapply(widths, get_landscape, region = c("DJI", "ERI", "ETH"), name = "ethiopia",
+landscapes <- lapply(widths, get_landscape, region = c("DJI", "ERI", "ETH"), name = "even",
                      inputs = inputs)
 squares <- landscapes[[1]]                                   # the 50 km squares
 square_of_cell <- lapply(landscapes, function(l) {
   squares$pixel_cell[match(l$pixel_id[!duplicated(l$pixel_cell)], squares$pixel_id)]
 })
 
-base <- c(s_J = 0.3, zeta_built_volume = 0, zeta_tcb = 0, zeta_tcw = 0, xi = 10, eps_A = 0,
-          kappa = 0.1, intro_year = 2018, intro_females = 50, rho = 0.01, inputs$fixed_parameters())
-settings <- rbind(expand.grid(width = 1:3, xi = 10, kappa = c(3, 0.3, 0.1, 0.03)),
-                  expand.grid(width = 1:3, xi = c(5, 20), kappa = 0.1))
+base <- c(s_J = 0.3, zeta = 0, xi = 10, eps_A = 0, intro_year = 2018, intro_females = 50,
+          rho = 0.01, inputs$fixed_parameters())
+# kappa of 3, 0.3, 0.1 and 0.03 km2 per adult (README Eq 1a)
+room_tried <- pixel_km^2 / c(3, 0.3, 0.1, 0.03)
+settings <- rbind(expand.grid(width = 1:3, xi = 10, C_min = room_tried),
+                  expand.grid(width = 1:3, xi = c(5, 20), C_min = room_tried[3]))
 
 cat(sprintf("2. 50 km squares reached, of %d, and adults: mean of %d runs\n", nrow(squares$cells), n_runs))
 cat("   adults a pixel   xi   patch km    after 1   2   3 years   million adults in year 3   s a run\n")
 results <- do.call(rbind, lapply(seq_len(nrow(settings)), function(i) {
   w <- settings$width[i]
-  params <- replace(base, c("xi", "kappa"), c(settings$xi[i], settings$kappa[i]))
+  params <- replace(base, c("xi", "C_min"), c(settings$xi[i], settings$C_min[i]))
   runs <- parallel::mclapply(seq_len(n_runs), function(seed) {
     r <- simulate_detections(params, landscapes[[w]], seed, summary = TRUE)
     reached <- tapply(r$summary$arrival, square_of_cell[[w]],
@@ -74,8 +78,8 @@ results <- do.call(rbind, lapply(seq_len(nrow(settings)), function(i) {
                squares_3y = sum(reached < 2021),
                adults_3y = with(r$summary$annual, mean_adults[year == 2020]), seconds = sum(r$seconds))
   }, mc.cores = n_runs)
-  out <- cbind(patch_km = signif(widths[w], 3), xi = settings$xi[i], kappa = settings$kappa[i],
-               room_per_pixel = pixel_km^2 / settings$kappa[i], do.call(rbind, runs))
+  out <- cbind(patch_km = signif(widths[w], 3), xi = settings$xi[i],
+               room_per_pixel = settings$C_min[i], do.call(rbind, runs))
   cat(sprintf("   %14.0f %4d %10.2f %10.0f %3.0f %3.0f %21.2f %14.0f\n", out$room_per_pixel[1], out$xi[1],
               widths[w], mean(out$squares_1y), mean(out$squares_2y), mean(out$squares_3y),
               mean(out$adults_3y) / 1e6, mean(out$seconds)))

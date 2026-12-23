@@ -13,6 +13,7 @@
 # Inputs (local, gitignored):
 #   output/tabular/pixels.RDS and output/rasters/climate/pixel_tmean_2025.tif
 #     (R/equal_area_pixels.R)
+#   output/tabular/pixel_built_volume.RDS (R/built_volume.R)
 #   output/tabular/effective_growth_lookup.RDS (R/compute_effective_growth.R)
 #   data/MTM_INVASIVE_VECTOR_SPECIES_20261222.xlsx
 #   country boundaries from geodata::world(path = "~/build") (cached), for the maps
@@ -42,13 +43,12 @@ cores <- 4
 seed <- 2028
 
 # the inputs. Replace an element to swap in a real one, for example
-#   inputs$habitat_covariates <- read_habitat_covariates
+#   inputs$journeys <- read_journeys
 inputs <- placeholder_inputs()
 
 # One set of parameter values, for the example. Made up: not estimates.
 example_params <- c(
-  s_J = 0.3, zeta_built_volume = 0.5, zeta_tcb = -0.2, zeta_tcw = 0.2,
-  xi = 10, eps_A = 1e-6, kappa = 3, intro_year = 2008.5, intro_females = 50,
+  s_J = 0.3, zeta = 0.8, xi = 10, eps_A = 1e-5, intro_year = 2008.5, intro_females = 50,
   rho = 0.01, inputs$fixed_parameters()
 )
 
@@ -58,7 +58,7 @@ print_placeholders(placeholder_table(inputs))
 
 started <- proc.time()[["elapsed"]]
 landscape <- get_landscape(cell_km, region, region_name, inputs)
-cat(sprintf("\nLandscape: %d cells of %.4g km, %d pixels, %d admin units, %d searches at %d sites (%.1f s)\n",
+cat(sprintf("\nLandscape: %d cells of %.4g km and %d pixels with habitat, %d admin units, %d searches at %d sites (%.1f s)\n",
             nrow(landscape$cells), cell_km, length(landscape$pixel_cell), nrow(landscape$units),
             nrow(landscape$searches), nrow(landscape$sites), proc.time()[["elapsed"]] - started))
 
