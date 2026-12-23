@@ -9,10 +9,8 @@
 #   E. how far does the mosquito spread, for different C_min and zeta?
 #
 # Run from the project root: Rscript docs/smallest_habitat/calculations.R
-# It takes about a minute on four cores. The first run also builds the built volume
-# of every pixel. It needs the pixels (R/equal_area_pixels.R), the growth lookup
-# (R/run_reference.R), the GHSL layer and the WHO file. D and E use the habitat
-# definition under discussion, which the simulator does not have yet.
+# It takes about two minutes on four cores. It needs the built volume of the pixels
+# (R/built_volume.R) and what R/run_pipeline.R needs. E runs the simulator.
 
 for (f in c("pixel_functions.R", "detection_records.R", "effective_growth_functions.R",
             "growth_simulation_functions.R", "dispersal_functions.R", "placeholder_inputs.R",
@@ -161,20 +159,7 @@ for (d in split(alone, list(alone$s_J, alone$step))) {
 # D. What V_min keeps ---------------------------------------------------------------
 
 pixels <- readRDS("output/tabular/pixels.RDS")
-volume_path <- "output/tabular/pixel_built_volume.RDS"
-
-# Built volume of each pixel, m3: GHSL's 30 arc second cells, shared among the pixels
-# they overlap so that the total is conserved.
-if (!file.exists(volume_path)) {
-  template <- terra::rast("output/rasters/climate/pixel_tmean_2025.tif")[[1]]
-  ghsl <- terra::rast("data/GHSL/GHS_BUILT_V_E2020_GLOBE_R2023A_4326_30ss_V1_0.tif")
-  ghsl <- terra::crop(ghsl, terra::ext(-26.5, 58.5, -36, 39))
-  built <- terra::project(ghsl, template, method = "sum")
-  V <- terra::values(built, mat = FALSE)[pixels$cell]
-  V[is.na(V)] <- 0
-  saveRDS(V, volume_path)
-}
-V <- readRDS(volume_path)
+V <- read_built_volume(pixels)
 
 searches <- read_searches()
 searches$V <- V[find_pixel(searches, pixels)]
@@ -201,58 +186,34 @@ for (zeta in c(0, 0.3, 0.6, 1)) {
 # E. Spread on real built volume ------------------------------------------------------
 
 # Djibouti, Eritrea and Ethiopia; creep only, no jumps; 50 females and 50 males in the
-# port pixel in January; five years of the placeholder climate; s_J 0.3.
-landscape <- get_landscape(pixel_km, c("DJI", "ERI", "ETH"), "ethiopia", placeholder_inputs())
-v <- V[match(landscape$pixel_id, pixels$cell)]
-habitat <- v >= V_min
-n <- length(v)
-growth <- landscape$growth[[1]]
-f <- effective_growth_at(growth$f_1, growth$g, 0.3)
+# port pixel in January 2021; five years of the placeholder climate; s_J 0.3.
+inputs <- placeholder_inputs()
+landscape <- get_landscape(pixel_km, c("DJI", "ERI", "ETH"), "ethiopia", inputs)
 
-# Creep in which a female heading into a pixel with no habitat, or into the sea,
-# stays in her own pixel ("stays").
-creep_and_stay <- function(F, xi_table, g) {
-  home <- rep.int(which(F > 0), F[F > 0])
-  sd_cells <- approx(xi_table$g, xi_table$sd_cells, g[home])$y
-  to <- cell_at(home, round(rnorm(length(home)) * sd_cells),
-                round(rnorm(length(home)) * sd_cells), landscape)
-  refused <- is.na(to) | !habitat[to]
-  to[refused] <- home[refused]
-  tabulate(to, n)
-}
-
-# One run. Returns the share of habitat pixels occupied after 3 and 5 years, in %.
+# One run. Returns the share of habitat pixels that held an adult during the third and the
+# fifth year, in %.
 spread <- function(run) {
-  set.seed(run$seed)
-  C <- ifelse(habitat, run$C_min * (v / V_min)^run$zeta, 0)
-  xi_table <- creep_table(run$xi, pixel_km, range(growth$g))
-  F <- M <- numeric(n)
-  F[landscape$intro_cell] <- M[landscape$intro_cell] <- 50
-  occupied <- c(0, 0)
-  for (t in 1:60) {
-    m <- (t - 1) %% 12 + 1
-    r <- growth$row[, m]
-    lambda <- f[r, m]
-    g <- growth$g[r, m]
-    alpha <- ifelse(habitat, month_density_factor((1 - sigma) * lambda, g) / C, 0)
-    s <- simulate_month(F, M, lambda, growth$p1[r, m], growth$theta[r, m], alpha, sigma,
-                        function(x) creep_and_stay(x, xi_table, g))
-    F <- s$F
-    M <- s$M
-    if (t %in% c(36, 60)) occupied[t / 24 - 0.5] <- 100 * mean((F + M > 0)[habitat])
-    if (!any(F > 0)) break
-  }
-  data.frame(run[c("xi", "zeta", "C_min")], middle_pixel = median(C[habitat]),
-             year_3 = occupied[1], year_5 = occupied[2])
+  params <- c(s_J = 0.3, zeta = run$zeta, xi = run$xi, eps_A = 0, intro_year = 2021,
+              intro_females = 50, rho = 0.01, C_min = run$C_min, group_size = 30,
+              creep_searches = run$searches)
+  result <- simulate_detections(params, landscape, run$seed, summary = TRUE)
+  occupied <- 100 * result$summary$annual$occupied_cells / length(landscape$x_c)
+  data.frame(run[c("searches", "xi", "zeta", "C_min")],
+             year_3 = occupied[landscape$years == 2023], year_5 = occupied[landscape$years == 2025])
 }
 
-runs <- rbind(expand.grid(C_min = C_tried, zeta = c(0.3, 0.6), xi = 10, seed = 1:2),
-              expand.grid(C_min = c(15, 30, 60), zeta = 0.3, xi = 3, seed = 1:2))
+runs <- rbind(expand.grid(C_min = C_tried, zeta = c(0.3, 0.6), xi = 10, searches = 0, seed = 1:4),
+              expand.grid(C_min = c(15, 30, 60), zeta = 0.3, xi = 3, searches = 0, seed = 1:4),
+              expand.grid(C_min = 30, zeta = 0.3, xi = c(3, 10), searches = 1, seed = 1:4))
 out <- parallel::mclapply(split(runs, seq_len(nrow(runs))), spread,
                           mc.cores = cores, mc.preschedule = FALSE)
 failed <- !vapply(out, is.data.frame, logical(1))
 if (any(failed)) stop(sum(failed), " of ", length(out), " runs failed")
 
-cat(sprintf("\nE. Share of habitat pixels occupied, %%; mean of 2 runs; %.0f%% of %d pixels are habitat\n",
-            100 * mean(habitat), n))
-print(aggregate(. ~ C_min + zeta + xi, do.call(rbind, out), mean), digits = 2, row.names = FALSE)
+cat(sprintf("\nE. Share of the %d habitat pixels occupied, %%; mean of 4 runs, and the range in year 5\n",
+            length(landscape$x_c)))
+out <- do.call(rbind, out)
+print(cbind(aggregate(cbind(year_3, year_5) ~ C_min + zeta + xi + searches, out, mean),
+            lowest = aggregate(year_5 ~ C_min + zeta + xi + searches, out, min)$year_5,
+            highest = aggregate(year_5 ~ C_min + zeta + xi + searches, out, max)$year_5),
+      digits = 2, row.names = FALSE)

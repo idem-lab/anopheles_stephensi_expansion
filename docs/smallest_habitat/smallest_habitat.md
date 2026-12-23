@@ -2,7 +2,7 @@
 
 This note records why we chose these numbers and where we stopped, in case we come back to them. The figures come from [`calculations.R`](calculations.R), and those about $\zeta$ and the straight edges from [`zeta_prior.R`](zeta_prior.R), unless another source is given.
 
-**Status, 23 December 2026:** decided, and in the README's equations (1) and (1a), but not yet in the simulator.
+**Status, 23 December 2026:** decided, in the README's equations (1) and (1a), and in the simulator.
 
 ## What we decided
 
@@ -13,6 +13,7 @@ This note records why we chose these numbers and where we stopped, in case we co
 | **Adults it holds, $C_{\min}$** | **30, both sexes, fixed** | 15 (less invasive) or 60 |
 | **Prior for $\zeta$** | **Normal(0.8, 0.3), cut off at zero** | SD of 0.2, if a narrower prior is needed |
 | Creep into a pixel with no habitat | the female stays in her own pixel | she searches: her move is redrawn until she reaches habitat |
+| Jump to an admin-1 unit with no habitat | the female dies | — |
 
 A pixel $c$ with built volume $V_c$ then has habitat as follows. The README writes $x_c$ and $x_{\min}$ for $V_c$ and $V_{\min}$, because its $V_u$ is journey volume.
 
@@ -60,16 +61,16 @@ Yared et al. 2025 ([doi:10.1186/s12936-025-05589-y](https://doi.org/10.1186/s129
 
 ### 3. The choice changes the spread a lot
 
-Share of habitat pixels occupied after five years, with creep only, in Djibouti, Eritrea and Ethiopia:
+Share of habitat pixels occupied in the fifth year, with creep only, in Djibouti, Eritrea and Ethiopia:
 
 | Adults in the smallest habitat | $\xi$ = 10 km, $\zeta$ = 0.3 | $\xi$ = 10 km, $\zeta$ = 0.6 | $\xi$ = 3 km, $\zeta$ = 0.3 |
 |--:|--:|--:|--:|
-| 8 | 0.4% | 25% | not run |
-| 15 | 21% | 54% | 0.3% |
-| **30** | **57%** | **89%** | **0.9%** |
-| 60 | 86% | 96% | 1.9% |
+| 8 | 1.6% | 25% | not run |
+| 15 | 28% | 60% | 0.3% |
+| **30** | **61%** | **87%** | **0.8%** |
+| 60 | 89% | 96% | 2.0% |
 
-- **Setup:** 50 females and 50 males arrive at the port in January, $s_J$ is 0.3, and the climate is the placeholder. Each figure averages two runs. Ten runs of the 57% case ranged from 53 to 64%, so differences of a few points mean nothing.
+- **Setup:** 50 females and 50 males arrive at the port in January, $s_J$ is 0.3, and the climate is the placeholder. Each figure averages four runs. The four behind the 61% ranged from 58 to 63%, so differences of a few points mean nothing.
 - **$C_{\min}$, $\zeta$ and $\xi$ act together,** so fixing $C_{\min}$ leaves $\zeta$ and $\xi$ to explain the speed of spread.
 
 ### Why not 15 or 60
@@ -107,19 +108,30 @@ It is the only value we tried that keeps every site where the mosquito has been 
 | 30,000 | 19% | 9 |
 | 100,000 | 11% | 12 |
 
-The lowest found site is Tokar, Sudan, at 1,103 m³. It is a real town that the built-volume layer mostly misses, so $V_{\min}$ also allows for gaps in the layer.
+The lowest found site is Tokar, Sudan, at 1,119 m³. It is a real town that the built-volume layer mostly misses, so $V_{\min}$ also allows for gaps in the layer.
 
 ## Why she stays
 
-The question is what happens to a female whose creep ends in a pixel with no habitat. Share of habitat pixels occupied after five years, with $C_{\min}$ = 30 and $\zeta$ = 0.3:
+The question is what happens to a female whose creep ends in a pixel with no habitat. Share of habitat pixels occupied in the fifth year, with $C_{\min}$ = 30 and $\zeta$ = 0.3:
 
 | Rule | $\xi$ = 3 km | $\xi$ = 10 km |
 |:--|--:|--:|
 | She is lost | 0.6% | 30% |
-| **She stays** | **0.8%** | **59%** |
-| She searches | 1.9% | 84% |
+| **She stays** | **0.8%** | **61%** |
+| She searches | 2.1% | 88% |
 
-Staying is also what already happens at the coast. These figures come from a one-off test on 22 December that is not in `calculations.R`. Its 59% differs from the 57% above only by chance.
+Staying is also what already happens at the coast. The first row comes from a one-off test on 22 December that is not in `calculations.R`. In that test, staying gave 0.8% and 59%.
+
+## Why a jump can kill her
+
+A female who jumps is carried by people, so she has no say in where she ends up. If the destination has no habitat at all, she dies, and the model does not work out where she lands.
+
+- **It has no parameter, and it rarely matters.** With the placeholder units and journeys, 23 of 929 units in Africa have no habitat, and 0.4% of carried females are bound for one. Real admin-1 units may differ.
+- **It does not change the patch she leaves.** She is gone from there whether she dies or lands somewhere else. So small populations can already die out because their females were carried away, under either rule.
+- **Being carried away matters to a small population only where it is common.** At a constant 25 °C and $s_J$ = 0.3, a pixel on its own with room for 30 dies out within two years 53% of the time with no jumps. The figure is 54% if each female has a 0.1% chance per generation of being carried, and 68% at 1%. With room for 67, it is 1%, 5% and 33%. Even at the top of the placeholder prior for $\varepsilon^A$, only 3% of habitat pixels have a chance above 0.3%.
+- **We do not add a loss on arrival elsewhere.** If a fixed share of carried females died everywhere, a higher $\varepsilon^A$ would look almost the same in the data.
+
+These figures come from one-off tests on 23 December that are not in the scripts.
 
 ## Why $\zeta$ ~ Normal(0.8, 0.3)
 
@@ -129,27 +141,27 @@ With $C_{\min}$ fixed, $\zeta$ is the only inferred parameter in a pixel's room 
 
 Room per m³ of building is the same everywhere at $\zeta$ = 1: 0.03 adults, or 4.5 for a 150 m³ house. Below 1, buildings in big towns hold fewer each. At 0.8, ten times the volume gives 6.3 times the room, so each house holds 37% fewer.
 
-| $\zeta$ | Middle habitat pixel (30,600 m³) | Fullest pixel (Cairo, 125 million m³) | All of Africa |
+| $\zeta$ | Middle habitat pixel (30,200 m³) | Fullest pixel (Cairo, 131 million m³) | All of Africa |
 |--:|--:|--:|--:|
 | 0.23 (lower 2.5% of the prior) | 66 | 450 | 65 million |
 | 0.4 | 120 | 3,300 | 150 million |
-| **0.8** | **460** | **360,000** | **1.8 billion** |
-| 1 | 920 | 3.7 million | 8.5 billion |
-| 1.2 | 1,800 | 39 million | 48 billion |
-| 1.39 (upper 2.5%) | 3,500 | 360 million | 270 billion |
+| **0.8** | **460** | **370,000** | **1.8 billion** |
+| 1 | 910 | 3.9 million | 8.4 billion |
+| 1.2 | 1,800 | 41 million | 47 billion |
+| 1.39 (upper 2.5%) | 3,400 | 380 million | 270 billion |
 
 ### The middle, 0.8
 
 No study measures $\zeta$. Three kinds of evidence bear on it, and they disagree.
 
-**1. The Kebri Dehar survey gives 0.27–1.37,** depending on how typical its 100 houses are. The town's pixel has 4.3 million m³, about 29,000 houses of 150 m³. The survey suggests 2.9–9.6 adults per house per generation.
+**1. The Kebri Dehar survey gives 0.27–1.36,** depending on how typical its 100 houses are. The town's pixel has 4.6 million m³, about 30,000 houses of 150 m³. The survey suggests 2.9–9.6 adults per house per generation.
 
 | If | $\zeta$ |
 |:--|--:|
 | the 100 houses hold all the mosquitoes in the pixel | 0.27–0.41 |
-| a tenth of houses are like them | 0.67–0.82 |
+| a tenth of houses are like them | 0.68–0.82 |
 | all houses are like them | 0.95–1.09 |
-| all are, and the dips caught a tenth of the larvae | 1.22–1.37 |
+| all are, and the dips caught a tenth of the larvae | 1.22–1.36 |
 
 **2. *Aedes aegypti*, another container breeder, points to about 0.5–0.95.** Four surveys found 1.5–3.3 times as many pupae per house or per person in villages as in towns: [Managua](https://doi.org/10.1371/journal.pntd.0014256), [Thailand](https://doi.org/10.1179/136485908X252296), [Cambodia](https://doi.org/10.1111/j.1365-3156.2009.02368.x) and [Pune](https://doi.org/10.4103/ijph.IJPH_296_18). The range assumes that the towns have 10–1,000 times the built volume. We read only the abstracts, on PubMed. A survey in [Colombia](https://doi.org/10.1371/journal.pntd.0012605) found the opposite.
 
@@ -175,30 +187,30 @@ Weakly, with the current placeholder prior for $\rho$. We simulated outcomes at 
 | **0.3** | **0.23** | **0.10** |
 | 0.4 | 0.26 | 0.11 |
 
-- **$\rho$ decides it.** At $\rho$ = 0.01, 92% of the searches would almost surely succeed once the mosquito has settled ($\zeta$ = 0.8, $s_J$ = 0.3). More adults then change nothing. At 0.0001, 33% would.
+- **$\rho$ decides it.** At $\rho$ = 0.01, 93% of the searches would almost surely succeed once the mosquito has settled ($\zeta$ = 0.8, $s_J$ = 0.3). More adults then change nothing. At 0.0001, 32% would.
 - **$\zeta$ and $\rho$ trade off.** Many adults that are hard to find look like few that are easy to find. Their correlation after fitting is about −0.75 at $\rho$ around 0.01, and −0.94 at 0.0001. If $\rho$ were known to be 0.01, the SD would be 0.14 instead of 0.23.
 - **The test is probably optimistic.** It replaces creep, jumps and chance with a front that moves out from Djibouti at a constant speed. In a one-off check that is not in the script, its adult numbers matched 24 runs of the full simulator on 25 km cells (median ratio 0.99).
 
 ### What $\zeta$ does to the spread
 
-Three years after the introduction, with creep only (setup as in the table for $C_{\min}$; means of four runs):
+In the third year after the introduction, with creep only (setup as in the table for $C_{\min}$; means of four runs):
 
 | $\zeta$ | Habitat pixels occupied, $\xi$ = 10 km | Adults | Occupied, $\xi$ = 3 km |
 |--:|--:|--:|--:|
-| 0.4 | 19% | 0.7 million | 0.5% |
-| 0.6 | 27% | 2.2 million | 0.7% |
-| **0.8** | **33%** | **6.7 million** | **0.7%** |
-| 1 | 37% | 21 million | 0.9% |
-| 1.2 | 41% | 79 million | 1.0% |
+| 0.4 | 20% | 0.5 million | 0.5% |
+| 0.6 | 26% | 1.6 million | 0.6% |
+| **0.8** | **31%** | **5.3 million** | **0.8%** |
+| 1 | 35% | 18 million | 0.9% |
+| 1.2 | 39% | 72 million | 0.9% |
 
-From 0.4 to 1.2, adults rise about 100-fold, but the occupied area only doubles.
+From 0.4 to 1.2, adults rise about 140-fold, but the occupied area only doubles.
 
 ## A fault in the built-volume layer
 
 The layer has straight edges near the border of Sudan, Eritrea and Ethiopia. They are in GHSL's own file, not made by our reprojection.
 
 - **The clearest is at 14.62° N, between 35.5 and 37.2° E.** Going south, the share of 1 km cells with any buildings rises from 4% to 56% within two rows.
-- **It changes what counts as habitat:** 20% of pixels within 20 km to the north, and 71% within 20 km to the south. The mean built volume is about the same on both sides, so faint settlement is affected, not towns.
+- **It changes what counts as habitat:** 19% of pixels within 20 km to the north, and 71% within 20 km to the south. The mean built volume is about the same on both sides, so faint settlement is affected, not towns.
 - **Effect on the model:** creep will move more easily south of the line than north of it, for no real reason. The seven searched sites nearby are all in pixels above 1 million m³, so detection there should be little affected.
 - **Elsewhere they look uncommon.** A search for sudden changes along lines of latitude found 46 in Africa, in 2,723 one-degree squares with buildings. Some may be real, since some country borders run straight. The search does not see edges that run north to south.
 
@@ -206,9 +218,9 @@ We have not corrected it.
 
 ## Where we left off
 
-- **Next, build it:** built volume as a real input in place of the placeholder; the "stays" rule in the simulator.
+- **Built:** built volume is a real input ([`R/built_volume.R`](../../R/built_volume.R)), and the simulator leaves out pixels with no habitat. It has both creep rules, and $C_{\min}$ can be changed for each run.
 - **The prior for $\rho$ needs an argument of its own.** It is still borrowed from the legacy model, and it decides how much the searches can say about $\zeta$.
-- **Handle true zeros:** density dependence where there is no habitat, admin-1 units and countries with none, and a check that the port pixel and every found site have some.
+- **Check the real admin-1 units** for ones with no habitat, once their boundaries are in ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).
 
 **Reasons to come back to 30, or to $\zeta$'s prior:**
 - a measured number of adults per house, or of larvae per container rather than per dip;

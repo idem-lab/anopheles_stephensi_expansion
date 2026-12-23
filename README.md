@@ -108,9 +108,9 @@ $L_k$ is the larval habitat of patch $k$: the sum of $h_c$ over the pixels in th
 
 So $\kappa$ is 0.43 km² per adult, and it is not inferred. A patch has room for $L_k / \kappa$ adults, which for a single pixel with habitat is $C_{\min} (x_c / x_{\min})^{\zeta}$. Room is a ceiling: the most adults that can emerge in one generation ([which adults the model counts](#one-month-at-a-glance)). How full it gets depends on growth (16).
 
-**Patches with no habitat** ($L_k = 0$) never hold a mosquito. Creeping females do not enter them ([creep shares](#dispersal-creep-and-jump)), and carried females land in proportion to habitat (13). So the quantities that divide by habitat, in (6), (7), (16) and (20), are not needed there. Three searched sites lie in such pixels. Nobody found the mosquito at them, and the model never will.
+**Patches with no habitat** ($L_k = 0$) never hold a mosquito. Creeping females do not enter them ([creep shares](#dispersal-creep-and-jump)), and carried females never land there: they land in proportion to habitat (13), or die if their destination has none. So the quantities that divide by habitat, in (6), (7), (16) and (20), are not needed there. Three searched sites lie in such pixels. Nobody found the mosquito at them, and the model never will.
 
-**These values are judgements.** [The note on the smallest habitat](docs/smallest_habitat/smallest_habitat.md) gives the reasons, the alternatives (room for 15 or 60 adults) and a fault in the built-volume layer. It writes $V_c$ and $V_{\min}$ for $x_c$ and $x_{\min}$. The simulator still has the earlier habitat definition, with placeholder covariates; [#38](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/38) tracks the change.
+**These values are judgements.** [The note on the smallest habitat](docs/smallest_habitat/smallest_habitat.md) gives the reasons, the alternatives (room for 15 or 60 adults) and a fault in the built-volume layer. It writes $V_c$ and $V_{\min}$ for $x_c$ and $x_{\min}$.
 
 ### Seasonal effective growth
 
@@ -234,7 +234,7 @@ Dispersal is split into two processes by **what the human mobility data can reso
 - **Jump** is movement by people between the admin-1 units of a country, and between countries.
   - **Volumes** come from models fitted to human mobility data at the data's own level. No human mobility is predicted below admin-1.
   - **Departure:** every mated female in a unit has the same probability of being carried, per generation.
-  - **Arrival:** a carried female lands at random within its destination, in proportion to larval habitat. The destination is an admin-1 unit, or a whole country for a jump across a border.
+  - **Arrival:** a carried female lands at random within its destination, in proportion to larval habitat. The destination is an admin-1 unit, or a whole country for a jump across a border. If it has no habitat at all, she dies.
 - **Creep** is all movement below that resolution: adult flight, plus local human movement that carries mosquitoes by accident.
   - **One kernel:** creep is a single continuous distance kernel with an inferred scale $\xi$, in km per generation, which is $\xi \sqrt{g}$ over a month. It is not fitted to mobility data, and not split into flight and human parts.
   - **Borders:** creep ignores unit and country borders on purpose.
@@ -251,7 +251,7 @@ The ingredients of dispersal are as follows.
 **Creep shares.** $\chi_{\ell k,t}$ is the share of creeping females in patch $\ell$ that end up in patch $k$ in month $t$, so $\sum_k \chi_{\ell k,t} = 1$. There is no separate parameter for leaving: $\chi_{\ell\ell,t}$ is the share that stays.
 - **Scale.** $\xi$ is the standard deviation of a female's displacement along each axis of the grid, per generation. Over the month it is $\xi \sqrt{g_{\ell,t}}$, with the patch's $g$ from (6a).
 - **From kernel to shares.** Females move between whole patches, so each displacement is a Gaussian one rounded to whole patches. The Gaussian is set so that, after rounding, the standard deviation of a female's displacement along each axis is exactly $\xi \sqrt{g_{\ell,t}}$, whatever the patch size. Without this adjustment, that distance would depend on patch size. This sets how far females move, not how variable the counts are: each creeping female moves independently (11).
-- **Edges and gaps.** A female whose creep would take her out to sea, outside the modelled region, or into a patch with no habitat stays in her own patch. So no female is lost. Creep crosses a gap in habitat only if a single month's move spans it, and where habitat is patchy, females move less on average than $\xi$ says. The alternative, to be kept as a switch, is that she searches: her move is redrawn until she reaches habitat. That spreads the mosquito faster ([note](docs/smallest_habitat/smallest_habitat.md)).
+- **Edges and gaps.** A female whose creep would take her out to sea, outside the modelled region, or into a patch with no habitat stays in her own patch. So creep loses no female. Creep crosses a gap in habitat only if a single month's move spans it, and where habitat is patchy, females move less on average than $\xi$ says. The alternative, kept as a switch, is that she searches: her move is redrawn until she reaches habitat. That spreads the mosquito faster ([note](docs/smallest_habitat/smallest_habitat.md)).
 - **Shape.** The kernel is Gaussian. Only then is the conversion to the month, $\xi \sqrt{g}$, exact: many small Gaussian moves add up to a Gaussian.
 
 **Probability of being carried.** For a mated female (superscript $A$, for adult) in patch $\ell$, over month $t$:
@@ -264,7 +264,7 @@ $V_u$ is the unit's journey volume to other units and countries. $\varepsilon^A$
 
 **Route shares.** $q_{uv}$ is the share of unit $u$'s journey volume that goes to destination $v$, so $\sum_{v \neq u} q_{uv} = 1$.
 
-**Landing shares.** A carried mosquito that arrives in destination $v$ lands in patch $k$ of $v$ with probability $L_k / L_v$.
+**Landing shares.** A carried mosquito that arrives in destination $v$ lands in patch $k$ of $v$ with probability $L_k / L_v$. If $v$ has no habitat ($L_v = 0$), she dies. People, not mosquitoes, decide where a jump goes, so nothing keeps her from being carried somewhere unsuitable. This is not the same as creep, where a female who would reach no habitat stays.
 
 **Expected dispersal.** Put together, the expected share of mated females in patch $\ell$ that end up in patch $k$ in month $t$ is
 
@@ -274,7 +274,7 @@ d^A_{\ell k,t} = \left(1 - P^A_{\ell,t}\right) \chi_{\ell k,t} \; + \; P^A_{\ell
 
 where $`[k \in v]`$ is 1 if patch $k$ lies in destination $v$ and 0 otherwise. The first term is creep by those not carried, and the second is jump.
 
-Each row of (8) sums to 1. The simulation does not apply this matrix directly. It draws individuals as in (10)–(14), which have these expected shares plus extra variation.
+Each row of (8) sums to 1, less the share carried to destinations with no habitat. The simulation does not apply this matrix directly. It draws individuals as in (10)–(14), which have these expected shares plus extra variation.
 
 **Computing.** The ingredients are built once per landscape. Only the parts that depend on parameters ($\chi$ on $\xi$; $L$ and the landing shares on $\zeta$; $P$ on $\varepsilon^A$ and $\zeta$) are updated for each parameter draw. Both $\chi$ and $P$ also depend on the patch's $g$ (6a), so they have up to 12 versions, one per calendar month, and they change with $s_J$ and $\zeta$ too ([#8](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/8)). The full dispersal design and its open decisions are in [#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9).
 
@@ -332,7 +332,7 @@ The mated females in patch $k$ after dispersal are those that crept there, from 
 \bar F_{k,t} = \sum_{\ell} \left(\tilde F^{\mathrm{creep}}_{\ell k,t} + \sum_{v} \tilde F^{\mathrm{jump}}_{\ell v k,t}\right) \qquad\qquad (14)
 ```
 
-with $\tilde F^{\mathrm{jump}}_{\ell v k,t} = 0$ when $k$ is not in $v$.
+with $\tilde F^{\mathrm{jump}}_{\ell v k,t} = 0$ when $k$ is not in $v$. Females carried to a destination with no habitat appear in no patch: they are lost.
 
 **Carried females move in groups of $B$; creeping females move independently.**
 - **What $B$ does.** The concentration $\gamma_B(n)$ makes a draw of $n$ females $B$ times as variable as a multinomial one, as if they moved in groups of $B$. With $B = 1$ the draw is multinomial. If $n \le B$, they all move together.
@@ -609,10 +609,6 @@ The whole model description is provisional. These points are still open.
 14. **Failed searches that went unreported.** All 34 searches in Sudan and Djibouti found the mosquito, and Kenya reports one failed search against 21 that found it. Taken as they are, these records make it look too common or too easy to find there. The likely answers are to model how searches get reported, or to give these records less weight ([#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
 15. **A prior for $\rho$.** The placeholder is borrowed from the legacy model. It decides how much the searches can say about $\zeta$: many adults that are hard to find look like few that are easy to find ([note](docs/smallest_habitat/smallest_habitat.md), [#22](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/22)).
 
-**Habitat**
-
-16. **Destinations with no habitat.** A carried female bound for one has nowhere to land (13). Every country has some habitat, but an admin-1 unit may not; that can be checked once the real boundaries are in ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)). Treating it like creep, so that she stays in her own patch, is the likely rule ([#38](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/38)).
-
 **Decided in the same discussion**
 - **Detection weights use $f$.** This drops the legacy mechanistic abundance surface from `R/map_mechanistic_suitability.R` from the model altogether. $f$ itself is computed in [#6](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/6).
 
@@ -635,4 +631,5 @@ The whole model description is provisional. These points are still open.
 - **Adults are counted as those that emerge in a generation** ([One month at a glance](#one-month-at-a-glance)), not those alive at one moment. The 30 adults of the smallest habitat rest on this.
 - **The creep kernel is Gaussian** (8) ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).
 - **Creep does not enter patches with no habitat** ([#38](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/38)). The female stays in her own patch, as at the coast.
+- **Jumps can end where there is no habitat, and the females then die** (13) ([#38](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/38)). This has no parameter. It applies only to destinations with no habitat at all: no country, but perhaps a few admin-1 units. No share is lost on arrival elsewhere, because the jump rate $\varepsilon^A$ would absorb it: the two could not be told apart ([note](docs/smallest_habitat/smallest_habitat.md)).
 - **No juvenile dispersal;** the adult jump rate absorbs carriage of all stages ([#9](https://github.com/idem-lab/anopheles_stephensi_expansion/issues/9)).

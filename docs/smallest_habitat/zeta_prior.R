@@ -8,8 +8,7 @@
 #   J. straight edges in the built-volume layer
 #
 # Run from the project root: Rscript docs/smallest_habitat/zeta_prior.R
-# It takes about a minute and a half on four cores, and needs what calculations.R needs, plus
-# output/tabular/pixel_built_volume.RDS, which calculations.R writes.
+# It takes about a minute and a half on four cores, and needs what calculations.R needs.
 
 for (f in c("pixel_functions.R", "detection_records.R", "effective_growth_functions.R",
             "growth_simulation_functions.R", "dispersal_functions.R", "placeholder_inputs.R",
@@ -26,7 +25,7 @@ prior_sd <- 0.3
 cores <- 4
 
 pixels <- readRDS("output/tabular/pixels.RDS")
-V <- readRDS("output/tabular/pixel_built_volume.RDS")       # m3 per pixel
+V <- read_built_volume(pixels)                              # m3 per pixel
 
 # Room for adults in a pixel with built volume V.
 room <- function(V, zeta) ifelse(V >= V_min, C_min * (V / V_min)^zeta, 0)
@@ -85,39 +84,18 @@ for (zeta in c(prior_quantile(0.025, prior_sd), 0.4, 0.8, 1, 1.2, prior_quantile
 # H. What zeta does to the spread ----------------------------------------------------
 
 # Djibouti, Eritrea and Ethiopia; creep only; 50 females and 50 males in the port pixel in
-# January; three years of the placeholder climate; s_J 0.3. Pixels with no habitat are
-# taken off the lattice, as the sea is, so a female heading for one stays where she is.
+# January 2023; three years of the placeholder climate; s_J 0.3.
 landscape <- get_landscape(pixel_km, c("DJI", "ERI", "ETH"), "ethiopia", placeholder_inputs())
-v <- V[match(landscape$pixel_id, pixels$cell)]
-habitat <- v >= V_min
-on_land <- !is.na(landscape$lattice)
-landscape$lattice[on_land] <- ifelse(habitat[landscape$lattice[on_land]],
-                                     landscape$lattice[on_land], NA)
-growth <- landscape$growth[[1]]
-f <- effective_growth_at(growth$f_1, growth$g, 0.3)
 
-# One run. Returns the share of habitat pixels occupied after three years, in %, and the
-# adults then, in millions.
+# One run of the simulator. Returns the share of habitat pixels that held an adult during the
+# third year, in %, and the mean number of adults that year, in millions.
 spread <- function(run) {
-  set.seed(run$seed)
-  C <- room(v, run$zeta)
-  xi_table <- creep_table(run$xi, pixel_km, range(growth$g))
-  F <- M <- numeric(length(v))
-  F[landscape$intro_cell] <- M[landscape$intro_cell] <- 50
-  for (t in 1:36) {
-    m <- (t - 1) %% 12 + 1
-    r <- growth$row[, m]
-    lambda <- f[r, m]
-    g <- growth$g[r, m]
-    alpha <- ifelse(habitat, month_density_factor((1 - sigma) * lambda, g) / C, 0)   # Eq 16
-    s <- simulate_month(F, M, lambda, growth$p1[r, m], growth$theta[r, m], alpha, sigma,
-                        function(females) draw_creep(females, xi_table, g, landscape))
-    F <- s$F
-    M <- s$M
-  }
-  stopifnot(all((F + M)[!habitat] == 0))
-  data.frame(run[c("xi", "zeta")], occupied = 100 * mean((F + M > 0)[habitat]),
-             adults_million = sum(F + M) / 1e6)
+  params <- c(s_J = 0.3, zeta = run$zeta, xi = run$xi, eps_A = 0, intro_year = 2023,
+              intro_females = 50, rho = 0.01, C_min = C_min, group_size = 30, creep_searches = 0)
+  annual <- simulate_detections(params, landscape, run$seed, summary = TRUE)$summary$annual
+  data.frame(run[c("xi", "zeta")],
+             occupied = 100 * annual$occupied_cells[annual$year == 2025] / length(landscape$x_c),
+             adults_million = annual$mean_adults[annual$year == 2025] / 1e6)
 }
 
 runs <- expand.grid(zeta = c(1.2, 1, 0.8, 0.6, 0.4), xi = c(10, 3), seed = 1:4)
@@ -125,7 +103,7 @@ out <- parallel::mclapply(split(runs, seq_len(nrow(runs))), spread,
                           mc.cores = cores, mc.preschedule = FALSE)
 failed <- !vapply(out, is.data.frame, logical(1))
 if (any(failed)) stop(sum(failed), " of ", length(out), " runs failed")
-cat("\nH. After three years: % of habitat pixels occupied, and adults; mean of 4 runs\n")
+cat("\nH. In the third year: % of habitat pixels occupied, and mean adults; mean of 4 runs\n")
 print(aggregate(cbind(occupied, adults_million) ~ zeta + xi, do.call(rbind, out), mean),
       digits = 2, row.names = FALSE)
 
