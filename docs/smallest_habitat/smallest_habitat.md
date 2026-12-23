@@ -213,6 +213,7 @@ The layer has straight edges near the border of Sudan, Eritrea and Ethiopia. The
 - **It changes what counts as habitat:** 19% of pixels within 20 km to the north, and 71% within 20 km to the south. The mean built volume is about the same on both sides, so faint settlement is affected, not towns.
 - **Effect on the model:** creep will move more easily south of the line than north of it, for no real reason. The seven searched sites nearby are all in pixels above 1 million m³, so detection there should be little affected.
 - **Elsewhere they look uncommon.** A search for sudden changes along lines of latitude found 46 in Africa, in 2,723 one-degree squares with buildings. Some may be real, since some country borders run straight. The search does not see edges that run north to south.
+- **A curved edge in Kenya may be another fault.** East of Nairobi, dense settlement ends along a smooth arc from the equator to about 2.2° S, near 38.5° E. At 1° S, the share of 1 km cells with buildings falls from 98% at 38.4° E to none at 38.7° E. It is in GHSL's own file, but we have not checked whether it is real. This one is from a one-off look, not the script.
 
 We have not corrected it.
 
